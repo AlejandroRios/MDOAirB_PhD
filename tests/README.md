@@ -1,0 +1,18 @@
+# Testes (Fase 1)
+
+Testes de física e da rede comparados com implementações de referência independentes (`reference.py`: ISA, escoamento compressível, Sutherland e fator de aceleração calculado numericamente).
+
+```
+python -m pytest tests
+```
+
+Ambiente: `reproducibility/environment_py38_lock.yml` (precisa do `glpk` no PATH).
+
+Os testes marcados com `xfail` documentam bugs conhecidos, com o código do bug na razão (ver o relatório de avaliação). O `xfail_strict = true` faz o teste falhar quando o bug for corrigido, para lembrar de tirar a marcação.
+
+| Arquivo | O que verifica | Bugs documentados |
+|---|---|---|
+| `test_atmosphere.py` | T, p e ρ da ISA; desvio de ISA; velocidade do som; viscosidade | B-31 |
+| `test_airspeed.py` | CAS ↔ TAS ↔ Mach, ida e volta, altitude de crossover | — |
+| `test_acceleration_factor.py` | fator de aceleração em CAS e Mach constantes; escolha do fator na subida | B-03, B-37 |
+| `test_network.py` | MILP em instâncias de 3 e 4 aeroportos com solução conhecida | B-01, B-38 |
