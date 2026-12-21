@@ -247,14 +247,16 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
                 final_altitude = flight_level*100
 
             # Initial climb fuel estimation
-            initial_altitude = initial_altitude + 1500
+            # B-04: a subida começa sempre 1500 ft acima do aeroporto (antes o valor
+            # era somado de novo a cada iteração dos laços).
+            climb_start_altitude = airport_departure['elevation'] + 1500
             _, _, total_burned_fuel0, _ = climb_integration(
                 max_takeoff_mass,
                 mach_climb,
                 climb_V_cas,
                 delta_ISA,
                 final_altitude,
-                initial_altitude,
+                climb_start_altitude,
                 vehicle
             )
 
@@ -276,7 +278,7 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
                 climb_V_cas,
                 delta_ISA,
                 final_altitude,
-                initial_altitude,
+                climb_start_altitude,
                 vehicle
             )
 

@@ -35,11 +35,10 @@ def test_breguet_simple_matches_analytic():
     assert time_min == pytest.approx(rng / v_kt * 60, rel=2e-3)
 
 
-@pytest.mark.xfail(reason="B-39: o integrador passa do alvo de cada bloco (até 2.400 ft no 1º bloco, 1.000 ft no topo)")
 def test_climb_reaches_target_altitude(vehicle):
     mtow = vehicle["aircraft"]["maximum_takeoff_weight"]
     dist_ft, time_min, fuel, h_final = climb_integration(mtow, 0.78, 290, 0, 35000, 1500, vehicle)
-    assert h_final == pytest.approx(35000, abs=100)
+    assert h_final == pytest.approx(35000, abs=10)
     assert dist_ft > 0 and time_min > 0
     assert 0 < fuel < 0.05 * mtow
 
@@ -83,7 +82,6 @@ def test_mission_outputs_are_physical(mission_run):
     assert pax > 0
 
 
-@pytest.mark.xfail(reason="B-04: initial_altitude += 1500 dentro dos laços; a subida começa cada vez mais alto")
 def test_climb_always_starts_at_airport_elevation_plus_1500(mission_run):
     _, calls, dep = mission_run
     assert len(calls) >= 2
