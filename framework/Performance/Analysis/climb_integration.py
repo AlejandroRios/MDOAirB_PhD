@@ -347,8 +347,9 @@ def climb(time, state, climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria
 
     thrust_to_weight = aircraft['number_of_engines'] * \
         thrust_force/(mass*GRAVITY)
+    speed_schedule = 'cas' if climb_V_cas > 0 else 'mach'
     rate_of_climb, V_tas, climb_path_angle = rate_of_climb_calculation(
-        thrust_to_weight, altitude, delta_ISA, mach, mass, vehicle)
+        thrust_to_weight, altitude, delta_ISA, mach, mass, vehicle, speed_schedule)
     # if rate_of_climb < 300:
     #     print('rate of climb violated!')
 
