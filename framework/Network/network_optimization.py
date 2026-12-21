@@ -219,8 +219,10 @@ def network_optimization(computation_mode, airports_keys, distances, demands, do
         # A versão anterior usava conservação de fluxo de uma só mercadoria
         # (soma total + balanço por nó), que deixava o MILP trocar destinos e
         # ficava inviável com demanda assimétrica.
+        # Um arco fora do alcance (DOC "infinito") não pode ser servido: a demanda
+        # dele fica de fora, em vez de ser desviada.
         for i in arcs:
-            prob += flow[i] == demand_list[i]
+            prob += flow[i] == (demand_list[i] if docs_list[i] < 1e9 else 0)
 
         for i in arcs:
             prob += flow[i] <= aircrafts[i]*avg_capacity
