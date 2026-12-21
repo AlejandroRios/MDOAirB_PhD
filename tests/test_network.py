@@ -86,3 +86,15 @@ def test_infeasible_network_raises_clear_error():
     v, dist, dem, doc = _instance(keys, od, 100)
     with pytest.raises(NetworkOptimizationError):
         network_optimization(0, keys, dist, dem, doc, v)
+
+
+def test_ticket_price_models():
+    from framework.Economics.revenue import ticket_price
+
+    ops = {"average_ticket_price": 120}
+    assert ticket_price(500, dict(ops, revenue_model="fixed")) == 120
+    far = ticket_price(1000, dict(ops, revenue_model="distance"))
+    near = ticket_price(300, dict(ops, revenue_model="distance"))
+    assert near < far
+    # calibração padrão: US$ 120 na distância média ponderada do Caso 3 (1.164 km)
+    assert ticket_price(1164.44 / 1.852, dict(ops, revenue_model="distance")) == pytest.approx(120, rel=1e-3)

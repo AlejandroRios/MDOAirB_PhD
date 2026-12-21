@@ -66,3 +66,34 @@ def revenue(demand, distance, pax_capacity, pax_number, average_ticket_price):
 # pax_number = 78
 # demand = 4000
 # print(revenue(demand, distance, pax_capacity, pax_number))
+
+
+# =============================================================================
+# Modelo de receita por passageiro (B-20)
+# =============================================================================
+import os
+
+NM_TO_KM = 1.852
+# Tarifa por distância: base + valor por km. A calibração padrão mantém a
+# tarifa média da tese (US$ 120, ponderada pela demanda do Caso 3, distância
+# média de 1.164 km) com 1/3 de parcela fixa. É uma hipótese de trabalho, a
+# ser substituída por dados de yield (ICAO/Eurostat) quando disponíveis.
+DEFAULT_FARE_BASE = 40.0          # US$
+DEFAULT_FARE_PER_KM = 0.0687      # US$/km
+
+
+def ticket_price(distance_nm, operations):
+    """Tarifa média por passageiro [US$] num par de distância distance_nm.
+
+    operations['revenue_model'] (ou a variável de ambiente MDOAIRB_REVENUE_MODEL):
+      - 'fixed' (padrão, como na tese): operations['average_ticket_price']
+      - 'distance': fare_base + fare_per_km * distância [km]
+    """
+    model = operations.get("revenue_model", os.environ.get("MDOAIRB_REVENUE_MODEL", "fixed"))
+    if model == "fixed":
+        return operations["average_ticket_price"]
+    if model == "distance":
+        base = operations.get("fare_base", DEFAULT_FARE_BASE)
+        per_km = operations.get("fare_per_km", DEFAULT_FARE_PER_KM)
+        return base + per_km * distance_nm * NM_TO_KM
+    raise ValueError("revenue_model desconhecido: {}".format(model))

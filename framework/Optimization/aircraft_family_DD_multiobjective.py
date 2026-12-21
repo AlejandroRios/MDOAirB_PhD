@@ -38,6 +38,7 @@ import haversine
 import jsonschema
 import numpy as np
 import pandas as pd
+from framework.Economics.network_metrics import co2_per_passenger_km
 from framework.Database.Aircrafts.baseline_aircraft_parameters import \
     initialize_aircraft_parameters
 from framework.Database.Airports.airports_database import AIRPORTS_DATABASE
@@ -283,8 +284,10 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
                 total_CO2 = total_fuel*3.15
                 total_distance = kpi_df2_1['total_distance'].sum() + kpi_df2_2['total_distance'].sum() +kpi_df2_3['total_distance'].sum()
                 total_pax = results_1['covered_demand']
-                CO2_efficiency =  total_CO2 / \
-                    (total_pax*total_distance*1.852)
+                # B-43: kg de CO2 por passageiro-km (antes: CO2 / (passageiros
+                # totais × soma das distâncias dos voos), sem significado físico)
+                CO2_efficiency = co2_per_passenger_km(
+                    total_fuel, [kpi_df2_1, kpi_df2_2, kpi_df2_3])
 
                 print(total_pax)
                 print(CO2_efficiency)
