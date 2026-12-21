@@ -34,6 +34,7 @@ import sys
 import pickle
 from framework.Economics.revenue import revenue
 from framework.utilities.logger import get_logger
+from framework.utilities.errors import NetworkOptimizationError
 
 import getopt
 import haversine
@@ -248,7 +249,7 @@ def network_optimization(computation_mode, airports_keys, distances, demands, do
             if condition != 'Optimal':
                 raise ValueError('Optimal network solution NOT found')
         except (ValueError, IndexError):
-            exit('Could not complete network optimization')
+            raise NetworkOptimizationError('Could not complete network optimization: status {}'.format(LpStatus[prob.status]))
 
 
         # B-38: prob.variables() vem em ordem alfabética (aircrafts_10 antes de

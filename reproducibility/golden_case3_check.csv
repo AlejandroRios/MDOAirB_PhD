@@ -1,0 +1,4 @@
+x1,x2,x3,profit_saved_usd,profit_reproduced_usd,diff_profit_pct,co2_saved,co2_reproduced,diff_co2_pct,time_s,case
+57,4,60,2313183,2309246,-0.17,0.000377,0.000362,-4.1,361,GCD
+48,13,60,2306270,2296558,-0.42,0.000395,0.000378,-4.3,361,GCD
+18,28,53,2142002,2111823,-1.41,0.0004526,0.0004587,1.35,302,DD

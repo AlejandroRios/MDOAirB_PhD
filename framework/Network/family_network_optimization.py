@@ -43,6 +43,7 @@ from framework.Database.Aircrafts.baseline_aircraft_parameters import \
 from framework.Database.Airports.airports_database import AIRPORTS_DATABASE
 from framework.Economics.revenue import revenue, ticket_price
 from framework.utilities.logger import get_logger
+from framework.utilities.errors import NetworkOptimizationError
 from haversine import Unit, haversine
 from jsonschema import validate
 from pulp import *
@@ -328,7 +329,7 @@ def family_network_optimization(computation_mode, airports_keys, acft1, acft2, a
             if condition != 'Optimal':
                 raise ValueError('Optimal network solution NOT found')
         except (ValueError, IndexError):
-            exit('Could not complete network optimization')
+            raise NetworkOptimizationError('Could not complete network optimization: status {}'.format(LpStatus[prob.status]))
         
 
 

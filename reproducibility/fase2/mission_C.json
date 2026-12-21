@@ -1,0 +1,370 @@
+[
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "FRA-ZRH",
+  "distance_nm": 154,
+  "stored": {
+   "fuel": 491.11466349629245,
+   "time": 136.95264037718536,
+   "doc": 12.80153643157576
+  },
+  "new": {
+   "fuel": 485.3257105869492,
+   "time": 137.19945728840338,
+   "doc": 12.82451027505232
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "VIE-FRA",
+  "distance_nm": 335,
+  "stored": {
+   "fuel": 1009.5864358177666,
+   "time": 158.7992435166835,
+   "doc": 9.418154135447386
+  },
+  "new": {
+   "fuel": 989.6842723030807,
+   "time": 158.47515376850112,
+   "doc": 9.26889176389703
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "KBP-IST",
+  "distance_nm": 569,
+  "stored": {
+   "fuel": 1655.3548164790814,
+   "time": 189.8876945615886,
+   "doc": 8.259126644642608
+  },
+  "new": {
+   "fuel": 1645.8166447026651,
+   "time": 188.8422815395263,
+   "doc": 8.192745571394518
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "LHR-MAD",
+  "distance_nm": 673,
+  "stored": {
+   "fuel": 1960.9309580207707,
+   "time": 203.2568572730613,
+   "doc": 8.02949189981311
+  },
+  "new": {
+   "fuel": 1950.4119717597357,
+   "time": 202.0613270429908,
+   "doc": 7.9650154101138915
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "VIE-HEL",
+  "distance_nm": 788,
+  "stored": {
+   "fuel": 2287.2544709519702,
+   "time": 219.53782538622235,
+   "doc": 7.885282992369495
+  },
+  "new": {
+   "fuel": 2289.0498140835225,
+   "time": 218.44888600149622,
+   "doc": 7.842958987392604
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "FCO-KBP",
+  "distance_nm": 927,
+  "stored": {
+   "fuel": 2719.910755603487,
+   "time": 237.40942085970215,
+   "doc": 7.757992902432781
+  },
+  "new": {
+   "fuel": 2698.1866287463586,
+   "time": 236.07404530238176,
+   "doc": 7.692499190411665
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "DME-FRA",
+  "distance_nm": 1105,
+  "stored": {
+   "fuel": 2799.264599913066,
+   "time": 262.34824529423213,
+   "doc": 7.206581673781788
+  },
+  "new": {
+   "fuel": 2783.1305203869156,
+   "time": 261.18414516715256,
+   "doc": 7.161492787582396
+  }
+ },
+ {
+  "family": "40_to_100",
+  "index": 57,
+  "route": "KBP-BCN",
+  "distance_nm": 1312,
+  "stored": {
+   "fuel": 2885.263986253784,
+   "time": 292.6797781951849,
+   "doc": 6.781794919510442
+  },
+  "new": {
+   "fuel": 2899.3440851884952,
+   "time": 291.3929590743735,
+   "doc": 6.767641071395293
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "FRA-ZRH",
+  "distance_nm": 154,
+  "stored": {
+   "fuel": 2080.2481726475344,
+   "time": 139.84761110833108,
+   "doc": 40.01020890559503
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "LHR-FRA",
+  "distance_nm": 354,
+  "stored": {
+   "fuel": 3247.868498479466,
+   "time": 171.18612299101397,
+   "doc": 26.954147855473966
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "VIE-KBP",
+  "distance_nm": 576,
+  "stored": {
+   "fuel": 4731.576699849119,
+   "time": 200.88261379477578,
+   "doc": 23.079877847133616
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "ARN-VIE",
+  "distance_nm": 695,
+  "stored": {
+   "fuel": 5539.822111546469,
+   "time": 215.57916082303066,
+   "doc": 21.990750132265052
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "ZRH-ARN",
+  "distance_nm": 803,
+  "stored": {
+   "fuel": 6342.426093323432,
+   "time": 231.19130115554938,
+   "doc": 21.503894663305065
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "AMS-KBP",
+  "distance_nm": 982,
+  "stored": {
+   "fuel": 7665.937672132753,
+   "time": 253.82656910968652,
+   "doc": 20.765262905973383
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "IST-AMS",
+  "distance_nm": 1193,
+  "stored": {
+   "fuel": 9202.541485947131,
+   "time": 281.53319294956447,
+   "doc": 20.237217152522824
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "101_to_160",
+  "index": 4,
+  "route": "MAD-KBP",
+  "distance_nm": 1551,
+  "stored": {
+   "fuel": 10761.619950450406,
+   "time": 329.05886578157487,
+   "doc": 18.916504532959568
+  },
+  "new": {
+   "error": "IndexError('index 0 is out of bounds for axis 0 with size 0')"
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "FRA-ZRH",
+  "distance_nm": 154,
+  "stored": {
+   "fuel": 1023.0912872632713,
+   "time": 136.2745833067876,
+   "doc": 26.008741641998665
+  },
+  "new": {
+   "fuel": 1046.7612847506125,
+   "time": 135.82069046690532,
+   "doc": 26.22393623405419
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "LHR-FRA",
+  "distance_nm": 354,
+  "stored": {
+   "fuel": 2099.1018685232475,
+   "time": 162.5981525655857,
+   "doc": 18.88692132511334
+  },
+  "new": {
+   "fuel": 2120.3499120769065,
+   "time": 161.98593996109628,
+   "doc": 18.63111861546954
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "VIE-KBP",
+  "distance_nm": 576,
+  "stored": {
+   "fuel": 3187.7705124215186,
+   "time": 191.5881484112608,
+   "doc": 16.453956909839242
+  },
+  "new": {
+   "fuel": 3252.6553125098076,
+   "time": 190.85660900115224,
+   "doc": 16.51068896699824
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "ARN-VIE",
+  "distance_nm": 695,
+  "stored": {
+   "fuel": 3956.3316415453623,
+   "time": 209.11550158769376,
+   "doc": 16.275086364872546
+  },
+  "new": {
+   "fuel": 3939.6925159286607,
+   "time": 207.2163803103438,
+   "doc": 16.099059226851367
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "ZRH-ARN",
+  "distance_nm": 803,
+  "stored": {
+   "fuel": 4498.149466451947,
+   "time": 224.37150851098585,
+   "doc": 15.902603535794707
+  },
+  "new": {
+   "fuel": 4531.360163558962,
+   "time": 222.64289321566355,
+   "doc": 15.831137611196393
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "AMS-KBP",
+  "distance_nm": 982,
+  "stored": {
+   "fuel": 5799.651878061822,
+   "time": 251.34335998548468,
+   "doc": 16.037410901829137
+  },
+  "new": {
+   "fuel": 5537.690032952195,
+   "time": 246.53732292975891,
+   "doc": 15.463318742060705
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "IST-AMS",
+  "distance_nm": 1193,
+  "stored": {
+   "fuel": 6670.161442797185,
+   "time": 274.35395977740654,
+   "doc": 15.117057233593405
+  },
+  "new": {
+   "fuel": 6723.0791231978665,
+   "time": 272.1306590340463,
+   "doc": 15.010708819767036
+  }
+ },
+ {
+  "family": "161_to_220",
+  "index": 60,
+  "route": "MAD-KBP",
+  "distance_nm": 1551,
+  "stored": {
+   "fuel": 9330.139440095947,
+   "time": 330.95871609731665,
+   "doc": 15.652258483221788
+  },
+  "new": {
+   "fuel": 9065.337876043322,
+   "time": 324.06754703825453,
+   "doc": 15.20714962210632
+  }
+ }
+]
