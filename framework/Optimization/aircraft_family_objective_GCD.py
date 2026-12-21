@@ -178,7 +178,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
             try:
                 profit, vehicle, kpi_df1, kpi_df2, airplanes_ik = family_network_optimization(
                     computation_mode, list(airports.keys()), all_info_acft1, all_info_acft2, all_info_acft3)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< network_optimization", exc_info=True)
                 profit = 0
@@ -286,26 +286,26 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
 
                 print(total_pax)
                 print(CO2_efficiency)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< writting dataframes", exc_info=True)
 
             try:
                 write_optimal_results(x, list(airports.keys(
                 )), distances, demands, profit, DOC_ik, vehicle, kpi_df2, airplanes_ik)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< write_optimal_results", exc_info=True)
 
             try:
                 write_kml_results(airports, profit, airplanes_ik)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< write_kml_results", exc_info=True)
 
             try:
                 write_newtork_results(profit, kpi_df1, kpi_df2)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< write_newtork_results", exc_info=True)
 
@@ -315,7 +315,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
             log.info(
                 'Aircraft did not pass sizing and checks, profit: {}'.format(profit))
 
-    except:
+    except Exception:
 
         log.error(
             ">>>>>>>>>> Error at <<<<<<<<<<<< objective_function", exc_info=True)
@@ -326,7 +326,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
 
         try:
             write_bad_results(error, x)
-        except:
+        except Exception:
             log.error(
                 ">>>>>>>>>> Error at <<<<<<<<<<<< write_bad_results", exc_info=True)
 

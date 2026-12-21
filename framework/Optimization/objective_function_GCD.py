@@ -79,7 +79,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
         # Airplane sizing and checks
         try:
             status, flags, vehicle = airplane_sizing(vehicle, x)
-        except:
+        except Exception:
             log.error(
                 ">>>>>>>>>> Error at <<<<<<<<<<<< airplane_sizing", exc_info=True)
 
@@ -181,7 +181,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
                             'INFO >>>> city pairs remaining to finish DOC matrix fill: ', city_matrix_size)
 
                 log.info('---- End DOC matrix calculation ----')
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< DOC matrix generation", exc_info=True)
 
@@ -202,7 +202,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
             try:
                 profit, vehicle, kpi_df1, kpi_df2, airplanes_ik = network_optimization(
                     computation_mode, list(airports.keys()), distances, demands, DOC_ik, vehicle)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< network_optimization", exc_info=True)
                 profit = 0
@@ -295,26 +295,26 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
                      results['nodes_number']-results['nodes_number'])
                 kpi_df2['total_time'] = kpi_df2['aircraft_number'] * \
                     kpi_df2['time']
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< writting dataframes", exc_info=True)
 
             try:
                 write_optimal_results(x,list(airports.keys(
                 )), distances, demands, profit, DOC_ik, vehicle, kpi_df2, airplanes_ik)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< write_optimal_results", exc_info=True)
 
             try:
                 write_kml_results(airports, profit, airplanes_ik)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< write_kml_results", exc_info=True)
 
             try:
                 write_newtork_results(profit, kpi_df1, kpi_df2)
-            except:
+            except Exception:
                 log.error(
                     ">>>>>>>>>> Error at <<<<<<<<<<<< write_newtork_results", exc_info=True)
 
@@ -331,7 +331,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
             log.info(
                 'Aircraft did not pass sizing and checks, profit: {}'.format(profit))
 
-    except:
+    except Exception:
 
         log.error(
             ">>>>>>>>>> Error at <<<<<<<<<<<< objective_function", exc_info=True)
@@ -342,7 +342,7 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
 
         try:
             write_bad_results(error, x)
-        except:
+        except Exception:
             log.error(
                 ">>>>>>>>>> Error at <<<<<<<<<<<< write_bad_results", exc_info=True)
 

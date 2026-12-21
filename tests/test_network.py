@@ -55,7 +55,7 @@ def test_passengers_reach_their_own_destination(capsys):
     assert f[3] >= 100, "os 100 passageiros B->C não foram transportados para C"
 
 
-@pytest.mark.xfail(reason="B-01: com demanda assimétrica o balanço de nós fica inviável e a função chama exit()")
+@pytest.mark.xfail(reason="B-01: com demanda assimétrica o balanço de nós fica inviável")
 def test_asymmetric_demand_is_feasible():
     keys = ["A", "B", "C"]
     od = {("A", "B"): 100, ("B", "C"): 80, ("C", "A"): 60, ("B", "A"): 90}
@@ -73,3 +73,14 @@ def test_airplanes_ik_matches_solution(capsys):
     upper = [("A", "B"), ("A", "C"), ("A", "D"), ("B", "C"), ("B", "D"), ("C", "D")]
     for k, pair in enumerate(upper):
         assert (airplanes_ik[pair] > 0) == (f[k] > 0), pair
+
+
+def test_infeasible_network_raises_clear_error():
+    """Antes o código chamava exit() e encerrava o processo inteiro."""
+    from framework.utilities.errors import NetworkOptimizationError
+
+    keys = ["A", "B", "C"]
+    od = {("A", "B"): 100, ("B", "C"): 80, ("C", "A"): 60, ("B", "A"): 90}
+    v, dist, dem, doc = _instance(keys, od, 100)
+    with pytest.raises(NetworkOptimizationError):
+        network_optimization(0, keys, dist, dem, doc, v)
