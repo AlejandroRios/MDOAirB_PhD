@@ -617,7 +617,10 @@ def objective_function(vehicle,x=None):
     # x = [33, 7, 4]
     # x = [32, 11, 5] # opt
     # x = [66, 13, 60]
-    x = [15,21,60] # mono
+    # B-41: o valor fixo de x ignorava as variáveis do otimizador; agora só é
+    # usado quando a função roda sozinha, sem x.
+    if x is None:
+        x = [15,21,60] # mono
     if not fixed_aircraft:
         res = objective_function0(x, fixed_parameters, computation_mode,
                            route_computation_mode, airports, distances, demands)
