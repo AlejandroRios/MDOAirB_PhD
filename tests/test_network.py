@@ -43,7 +43,6 @@ def test_symmetric_triangle_serves_every_od(capsys):
     assert [f[0], f[1], f[2]] == [100, 1, 100]
 
 
-@pytest.mark.xfail(reason="B-01: conservação de fluxo de uma só mercadoria; o MILP troca destinos (A->D vira A->C)")
 def test_passengers_reach_their_own_destination(capsys):
     keys = ["A", "B", "C", "D"]
     od = _symmetric({("A", "D"): 100, ("B", "C"): 100, ("A", "C"): 1, ("B", "D"): 1})
@@ -55,18 +54,20 @@ def test_passengers_reach_their_own_destination(capsys):
     assert f[3] >= 100, "os 100 passageiros B->C não foram transportados para C"
 
 
-@pytest.mark.xfail(reason="B-01: com demanda assimétrica o balanço de nós fica inviável")
-def test_asymmetric_demand_is_feasible():
+def test_asymmetric_demand_is_feasible(capsys):
     keys = ["A", "B", "C"]
     od = {("A", "B"): 100, ("B", "C"): 80, ("C", "A"): 60, ("B", "A"): 90}
     v, dist, dem, doc = _instance(keys, od, 100)
     network_optimization(0, keys, dist, dem, doc, v)
+    f = _flows(capsys)
+    # arcos: (A,B) (A,C) (B,C) e depois (B,A) (C,A) (C,B)
+    assert [f[0], f[1], f[2], f[3], f[4], f[5]] == [100, 0, 80, 90, 60, 0]
 
 
-@pytest.mark.xfail(reason="B-38: airplanes_ik associa os aviões aos pares de aeroportos errados")
 def test_airplanes_ik_matches_solution(capsys):
     keys = ["A", "B", "C", "D"]
-    od = _symmetric({("A", "D"): 100, ("B", "C"): 100, ("A", "C"): 1, ("B", "D"): 1})
+    od = _symmetric({("A", "D"): 100, ("B", "C"): 100, ("A", "C"): 60, ("B", "D"): 60})
+    # cargas acima de 50%, para não cair na regra de ocupação mínima (B-42)
     v, dist, dem, doc = _instance(keys, od, 110)
     *_, airplanes_ik = network_optimization(0, keys, dist, dem, doc, v)
     f = _flows(capsys)
@@ -80,7 +81,8 @@ def test_infeasible_network_raises_clear_error():
     from framework.utilities.errors import NetworkOptimizationError
 
     keys = ["A", "B", "C"]
-    od = {("A", "B"): 100, ("B", "C"): 80, ("C", "A"): 60, ("B", "A"): 90}
+    # 2.000 passageiros num arco com no máximo 10 voos de 100 lugares
+    od = _symmetric({("A", "B"): 2000, ("B", "C"): 80})
     v, dist, dem, doc = _instance(keys, od, 100)
     with pytest.raises(NetworkOptimizationError):
         network_optimization(0, keys, dist, dem, doc, v)

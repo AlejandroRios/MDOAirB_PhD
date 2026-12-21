@@ -284,14 +284,13 @@ def family_network_optimization(computation_mode, airports_keys, acft1, acft2, a
         # prob += lpSum([demand_list[i]*distances_list[i]*((flow[i]*average_ticket_price)/(flow[i]*distances_list[i])) for i in range(len(arcs))])  - lpSum([aircrafts[i]*docs_list[i] for i in range(len(arcs))])
 
 
-        prob += lpSum([flow[i] for i in range(len(arcs))]) == demand_sum
+        # B-01: cada par origem-destino é atendido no próprio arco (voo direto).
+        # A versão anterior usava conservação de fluxo de uma só mercadoria
+        # (soma total + balanço por nó), que deixava o MILP trocar destinos e
+        # ficava inviável com demanda assimétrica.
+        for i in arcs:
+            prob += flow[i] == demand_list[i]
 
-        for i in range(0,len(nodes)//2):
-                prob += lpSum(flow[j] for j in range(0,len(arcs)//2) if tos_list[j] == i) - lpSum(flow[j] for j in range(0,len(arcs)//2) if froms_list[j] == i) == sup_dem_ij[i]
-
-        for i in range(0,len(nodes)//2):
-                prob += lpSum(flow[j] for j in range(len(arcs)//2,len(arcs)) if tos_list[j] == i) - lpSum(flow[j] for j in range(len(arcs)//2,len(arcs)) if froms_list[j] == i) == sup_dem_ji[i]
-            
         for i in arcs:
             prob += flow[i] <= aircrafts01[i]*avg_capacity1  + aircrafts02[i]*avg_capacity2 + aircrafts03[i]*avg_capacity3
 

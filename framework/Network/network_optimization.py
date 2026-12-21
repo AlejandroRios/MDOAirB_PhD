@@ -216,14 +216,13 @@ def network_optimization(computation_mode, airports_keys, distances, demands, do
         # prob += lpSum([demand_list[i]*distances_list[i]*((flow[i]*average_ticket_price)/(flow[i]*distances_list[i])) for i in range(len(arcs))])  - lpSum([aircrafts[i]*docs_list[i] for i in range(len(arcs))])
 
 
-        prob += lpSum([flow[i] for i in range(len(arcs))]) == demand_sum
+        # B-01: cada par origem-destino é atendido no próprio arco (voo direto).
+        # A versão anterior usava conservação de fluxo de uma só mercadoria
+        # (soma total + balanço por nó), que deixava o MILP trocar destinos e
+        # ficava inviável com demanda assimétrica.
+        for i in arcs:
+            prob += flow[i] == demand_list[i]
 
-        for i in range(0,len(nodes)//2):
-                prob += lpSum(flow[j] for j in range(0,len(arcs)//2) if tos_list[j] == i) - lpSum(flow[j] for j in range(0,len(arcs)//2) if froms_list[j] == i) == sup_dem_ij[i]
-
-        for i in range(0,len(nodes)//2):
-                prob += lpSum(flow[j] for j in range(len(arcs)//2,len(arcs)) if tos_list[j] == i) - lpSum(flow[j] for j in range(len(arcs)//2,len(arcs)) if froms_list[j] == i) == sup_dem_ji[i]
-            
         for i in arcs:
             prob += flow[i] <= aircrafts[i]*avg_capacity
 
@@ -251,17 +250,10 @@ def network_optimization(computation_mode, airports_keys, distances, demands, do
             raise NetworkOptimizationError('Could not complete network optimization: status {}'.format(LpStatus[prob.status]))
 
 
-        list_airplanes = []
-        list_of_pax = []
-        for v in prob.variables():
-            variable_name = v.name
-            if variable_name.find('aircrafts') != -1:
-                list_airplanes.append(v.varValue)
-                # print(v.name, "=", v.varValue)
-            if variable_name.find('flow') != -1:
-                # print(v.name, "=", v.varValue)
-                list_of_pax.append(v.varValue)
-
+        # B-38: prob.variables() vem em ordem alfabética (aircrafts_10 antes de
+        # aircrafts_2); ler pelo índice do arco mantém cada valor no seu par.
+        list_airplanes = [aircrafts[i].varValue for i in arcs]
+        list_of_pax = [flow[i].varValue for i in arcs]
         print('flow',sum(list_of_pax))
 
         idx = 0
