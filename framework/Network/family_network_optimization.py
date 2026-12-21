@@ -288,8 +288,11 @@ def family_network_optimization(computation_mode, airports_keys, acft1, acft2, a
         # A versão anterior usava conservação de fluxo de uma só mercadoria
         # (soma total + balanço por nó), que deixava o MILP trocar destinos e
         # ficava inviável com demanda assimétrica.
+        # Um arco fora do alcance das três aeronaves (DOC "infinito") não pode ser
+        # servido: a demanda dele fica de fora, em vez de ser desviada.
         for i in arcs:
-            prob += flow[i] == demand_list[i]
+            servable = min(docs_list1[i], docs_list2[i], docs_list3[i]) < 1e9
+            prob += flow[i] == (demand_list[i] if servable else 0)
 
         for i in arcs:
             prob += flow[i] <= aircrafts01[i]*avg_capacity1  + aircrafts02[i]*avg_capacity2 + aircrafts03[i]*avg_capacity3
