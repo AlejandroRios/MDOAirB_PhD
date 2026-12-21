@@ -20,6 +20,7 @@ TODO's:
 # IMPORTS
 # =============================================================================
 import numpy as np
+from functools import lru_cache
 import array
 import scipy.io as spio
 from sklearn.preprocessing import normalize
@@ -78,6 +79,14 @@ def logical(varin):
     else:
         varout = 1
     return varout
+
+
+@lru_cache(maxsize=None)
+def _load_neural_networks():
+    """Pesos das RNAs de aerodinâmica (somente leitura)."""
+    def load(name):
+        return np.load('Database/Neural_Network/' + name + '.npy', allow_pickle=True).item()
+    return load('NN_induced'), load('NN_wave'), load('NN_cd0'), load('NN_CL')
 
 
 def aerodynamic_coefficients_ANN(vehicle, altitude, mach, CL, alpha_deg,switch_neural_network):
@@ -156,11 +165,9 @@ def aerodynamic_coefficients_ANN(vehicle, altitude, mach, CL, alpha_deg,switch_n
     # np.save('NN_CL.npy', NN_CL)
 
     # Load the neural network weights for each of the NN
-    NN_induced = np.load('Database/Neural_Network/NN_induced.npy',
-                         allow_pickle=True).item()
-    NN_wave = np.load('Database/Neural_Network/NN_wave.npy', allow_pickle=True).item()
-    NN_cd0 = np.load('Database/Neural_Network/NN_cd0.npy', allow_pickle=True).item()
-    NN_CL = np.load('Database/Neural_Network/NN_CL.npy', allow_pickle=True).item()
+    # B-34: os pesos eram lidos do disco a cada chamada (a maior parte do
+    # tempo de uma missão); agora são lidos uma vez por processo.
+    NN_induced, NN_wave, NN_cd0, NN_CL = _load_neural_networks()
 
     CLout, Alpha, CDfp, CDwave, CDind, grad_CL, grad_CDfp, grad_CDwave, grad_CDind = ANN_aerodynamics_main(
         CL_input,
