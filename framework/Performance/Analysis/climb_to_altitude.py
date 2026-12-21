@@ -43,7 +43,7 @@ global GRAVITY
 GRAVITY = 9.80665
 ft_to_m = 0.3048
 
-def rate_of_climb_calculation(thrust_to_weight, h, delta_ISA, mach, mass, vehicle):
+def rate_of_climb_calculation(thrust_to_weight, h, delta_ISA, mach, mass, vehicle, speed_schedule='cas'):
     """
     Description:
         - This function calculates the aircraft performance during climb by integrating
@@ -99,7 +99,9 @@ def rate_of_climb_calculation(thrust_to_weight, h, delta_ISA, mach, mass, vehicl
 
 
 
-    if mach > 0:
+    # B-03: o fator depende do perfil voado (CAS constante ou Mach constante),
+    # não do sinal do Mach, que é sempre positivo.
+    if speed_schedule == 'cas':
         acceleration_factor, _ = acceleration_factor_calculation(
             h, delta_ISA, mach)
         # print('alt:',h)
@@ -132,19 +134,21 @@ def acceleration_factor_calculation(h, delta_ISA, mach):
     Outputs:
         - acceleration factor
     """
-    lambda_rate = 0.0019812
-    tropopause = (71.5 + delta_ISA)/lambda_rate
+    # B-37: pela formulação de Blake, a razão é T_padrão(h)/T(h), que vale 1 na
+    # ISA. A tropopausa, em altitude-pressão, não depende do desvio de ISA.
+    tropopause = 36089.24
 
-    _, _, _, T, _, _, _, _ = atmosphere_ISA_deviation(0,0)
-    _, _, _, T_ISA, _, _, _, _ = atmosphere_ISA_deviation(h, delta_ISA)
+    _, _, _, T, _, _, _, _ = atmosphere_ISA_deviation(h, delta_ISA)
+    T_std = T - delta_ISA
+    temperature_ratio = T_std/T
 
     if h < tropopause:
         # For constant calibrated airspeed below the tropopause:
         acceleration_factor_V_CAS = (
-            0.7*mach**2)*(phi_factor(mach) - 0.190263*(T_ISA/T))
+            0.7*mach**2)*(phi_factor(mach) - 0.190263*temperature_ratio)
         # For constant Mach number below the tropopause:
-        acceleration_factor_mach = (-0.13318*mach**2)*(T_ISA/T)
-    elif h > tropopause:
+        acceleration_factor_mach = (-0.13318*mach**2)*temperature_ratio
+    else:
         # For constant calibrated airspeed above the tropopause:
         acceleration_factor_V_CAS = (0.7*mach**2)*phi_factor(mach)
         # For constant Mach number above the tropopause:

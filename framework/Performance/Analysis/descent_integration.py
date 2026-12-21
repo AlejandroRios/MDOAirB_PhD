@@ -393,8 +393,9 @@ def climb(time, state, climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria
     #     return
 
     # print('T to W:',thrust_to_weight)
+    speed_schedule = 'cas' if climb_V_cas > 0 else 'mach'
     rate_of_climb, V_tas, climb_path_angle = rate_of_descent_calculation(
-        thrust_to_weight, altitude, delta_ISA, mach, mass, vehicle)
+        thrust_to_weight, altitude, delta_ISA, mach, mass, vehicle, speed_schedule)
 
     x_dot = (V_tas*101.269)*np.cos(climb_path_angle)  # ft/min
     h_dot = (V_tas*101.269)*np.sin(climb_path_angle)  # ft/min
