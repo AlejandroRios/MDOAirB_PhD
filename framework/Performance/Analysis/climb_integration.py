@@ -283,20 +283,20 @@ def climb_integrator(initial_block_distance, initial_block_altitude, initial_blo
     sol = solve_ivp(climb, [initial_block_time, Tsim], [initial_block_distance, initial_block_altitude, initial_block_mass],
             events = stop_condition, method='LSODA',args = (climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria))
 
-    distance = sol.y[0]
-    altitude = sol.y[1]
-    mass = sol.y[2]
-    time = sol.t
-
-    final_block_distance = distance[-1]
-    final_block_altitude = altitude[-1]
-    final_block_mass = mass[-1]
-    final_block_time = time[-1]
+    if sol.t_events[0].size > 0:
+        # estado exatamente no cruzamento da altitude-alvo
+        final_block_distance, final_block_altitude, final_block_mass = sol.y_events[0][0]
+        final_block_time = sol.t_events[0][0]
+    else:
+        # o alvo não foi atingido no tempo máximo do bloco
+        final_block_distance, final_block_altitude, final_block_mass = sol.y[:, -1]
+        final_block_time = sol.t[-1]
     return final_block_distance, final_block_altitude, final_block_mass, final_block_time
 
 def stop_condition(time, state, climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria):
-    H = state[1]
-    return 0 if H>stop_criteria else 1
+    # B-39: a função de evento precisa ser contínua para o solve_ivp achar a
+    # raiz; a versão em degrau (0/1) deixava o bloco passar do alvo.
+    return state[1] - stop_criteria
 
 def climb(time, state, climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria):
     """
