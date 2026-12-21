@@ -41,7 +41,7 @@ import pandas as pd
 from framework.Database.Aircrafts.baseline_aircraft_parameters import \
     initialize_aircraft_parameters
 from framework.Database.Airports.airports_database import AIRPORTS_DATABASE
-from framework.Economics.revenue import revenue
+from framework.Economics.revenue import revenue, ticket_price
 from framework.utilities.logger import get_logger
 from haversine import Unit, haversine
 from jsonschema import validate
@@ -412,7 +412,8 @@ def family_network_optimization(computation_mode, airports_keys, acft1, acft2, a
         if (list_of_pax[i] <= 0):
             revenue_1_list.append(0)
         else:
-            revenue_1_list.append(list_of_pax[i]*distances_list[i]*((list_of_pax[i]*average_ticket_price01)/(list_of_pax[i]*distances_list[i])))
+            # B-20: tarifa pelo modelo configurado (fixa, como na tese, ou por distância)
+            revenue_1_list.append(list_of_pax[i]*ticket_price(distances_list[i], operations01))
             # revenue_1_list.append(1.1*list_of_pax[i]*average_ticket_price01)
             
 
