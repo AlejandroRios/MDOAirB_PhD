@@ -76,6 +76,8 @@ def _scratch_root(out_dir):
     """Diretório com links para o Database real, mas com Family próprio."""
     db = os.path.join(out_dir, "Database")
     os.makedirs(db, exist_ok=True)
+    # a rede grava Test/optimization_solution01.csv relativo ao diretório atual
+    os.makedirs(os.path.join(out_dir, "Test"), exist_ok=True)
     real_db = os.path.join(ROOT, "framework", "Database")
     for name in os.listdir(real_db):
         if name == "Family":
