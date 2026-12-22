@@ -298,11 +298,14 @@ def center_of_gravity(vehicle):
     wing_fuel_moment = systems['fuel_weight'] * \
         wing_tank_center_of_gravity_xposition
 
-    aircraft['operational_empty_weight'] = (wing['weight'] + horizontal_tail['weight'] + vertical_tail['weight'] + fuselage['weight'] + aircraft['power_plant_weight'] + nacelle['weight'] + main_landing_gear['weight'] + nose_landing_gear['weight'] + systems['hydraulic_weight'] +
+    # B-62: esta soma servia só para o CG, mas sobrescrevia o OEW do
+    # dimensionamento (sem tripulação, itens do operador, slats e calibração).
+    # O OEW guardado no veículo ficava ~15% menor que o usado no MTOW.
+    empty_weight_for_cg = (wing['weight'] + horizontal_tail['weight'] + vertical_tail['weight'] + fuselage['weight'] + aircraft['power_plant_weight'] + nacelle['weight'] + main_landing_gear['weight'] + nose_landing_gear['weight'] + systems['hydraulic_weight'] +
                                             systems['flight_control_weight'] + systems['electrical_weight'] + systems['oxygen_weight'] + systems['APU_weight'] + systems['furnishing_weight'] + systems['paint_weight'] + systems['avionics_weight'] + systems['air_weight'] + systems['safety'] + systems['handling_gear'])
 
     aircraft_empty_weight_center_of_gravity_xposition = (wing_moment+horizontal_tail_moment+vertical_tail_moment+fuselage_moment+engine_moment+engine_2_moment+propulsion_system_moment+propulsion_system_2_moment+nacelle_moment+nose_landing_gear_moment+main_landig_gear_moment + hydraulic_system_moment +
-                                                         fuel_system_moment+flight_control_system_wing_moment+flight_control_tail_moment+electrical_system_moment+avionics_system_moment+air_system_moment+oxygen_system_moment+apu_moment+furnishing_moment+paint_moment)/aircraft['operational_empty_weight']
+                                                         fuel_system_moment+flight_control_system_wing_moment+flight_control_tail_moment+electrical_system_moment+avionics_system_moment+air_system_moment+oxygen_system_moment+apu_moment+furnishing_moment+paint_moment)/empty_weight_for_cg
 
     aircraft_empty_weight_center_of_gravity_mean_aerodynamic_chord_xposition = aircraft_empty_weight_center_of_gravity_xposition / \
         wing['mean_aerodynamic_chord']
@@ -329,10 +332,10 @@ def center_of_gravity(vehicle):
 
     # print(aircraft['operational_empty_weight'])
 
-    aircraft_operating_empty_weight_moment = aircraft['operational_empty_weight']*aircraft_empty_weight_center_of_gravity_xposition + \
+    aircraft_operating_empty_weight_moment = empty_weight_for_cg*aircraft_empty_weight_center_of_gravity_xposition + \
         crew_cockpit_moment + crew_cabine_moment + residual_fuel_moment
 
-    aircraft_operating_empty_weight = aircraft['operational_empty_weight'] + \
+    aircraft_operating_empty_weight = empty_weight_for_cg + \
         crew_cockpit_weight + crew_cabine_weight + residual_fuel_weight
 
     wing_fuel_weight = wing['fuel_capacity']

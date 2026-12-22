@@ -29,7 +29,7 @@ TODO's:
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
-def drag_coefficient_flap(vehicle):
+def drag_coefficient_flap(vehicle, flap_deflection=None):
     '''
     Description:
         This function estimates the contribution to drag related to flap deflection
@@ -49,8 +49,10 @@ def drag_coefficient_flap(vehicle):
     B_ext = 2
     cflap= 1 -(wing['rear_spar_ref'] +0.02)
     # 
-    cdflap_int = cflap*A_int*(wing['flap_deflection_landing']**B_int)
-    cdflap_ext = cflap*A_ext*(wing['flap_deflection_landing']**B_ext)
+    if flap_deflection is None:
+        flap_deflection = wing['flap_deflection_landing']  # [deg]
+    cdflap_int = cflap*A_int*(flap_deflection**B_int)
+    cdflap_ext = cflap*A_ext*(flap_deflection**B_ext)
     cd_flap     = cdflap_int + cdflap_ext
 
     return cd_flap

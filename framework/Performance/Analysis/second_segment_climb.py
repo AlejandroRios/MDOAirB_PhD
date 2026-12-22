@@ -38,6 +38,29 @@ from framework.Aerodynamics.aerodynamic_coefficients_ANN import aerodynamic_coef
 # =============================================================================
 
 
+
+
+def thrust_lapse_at(vehicle, altitude_ft, mach):
+    """B-61: razão entre o empuxo na velocidade do segmento e o estático,
+    porque o T/W exigido é comparado com o empuxo estático."""
+    if vehicle['engine']['type'] != 0:
+        return 1.0
+    from framework.Performance.Engine.engine_performance import turbofan
+    thrust_static, _, _ = turbofan(altitude_ft, 0.0, 1, vehicle)
+    thrust_segment, _, _ = turbofan(altitude_ft, float(mach), 1, vehicle)
+    return float(np.ravel(thrust_segment)[0])/float(np.ravel(thrust_static)[0])
+
+def one_engine_inoperative_drag(vehicle):
+    """B-61: incremento de arrasto com flap de aproximação e um motor parado
+    (moinho de vento: D/q = 0,3 x área do fan, Raymer)."""
+    from framework.Aerodynamics.drag_coefficient_flap import drag_coefficient_flap
+    wing = vehicle['wing']
+    engine = vehicle['engine']
+    flap = drag_coefficient_flap(vehicle, wing['flap_deflection_approach'])
+    fan_diameter = engine.get('fan_diameter', engine.get('diameter', 0))
+    windmilling = 0.3*(np.pi*fan_diameter**2/4)/wing['area']
+    return flap + windmilling
+
 def second_segment_climb(vehicle, airport_departure, weight_takeoff):
     """
     Description:
@@ -80,7 +103,7 @@ def second_segment_climb(vehicle, airport_departure, weight_takeoff):
         (aircraft['wetted_area'] - wing['wetted_area']) / \
         wing['area']
 
-    CD_takeoff = CD_wing + CD_ubrige
+    CD_takeoff = CD_wing + CD_ubrige + one_engine_inoperative_drag(vehicle)
 
     L_to_D = CL_maximum_takeoff/CD_takeoff
     if aircraft['number_of_engines']  == 2:
@@ -94,7 +117,7 @@ def second_segment_climb(vehicle, airport_departure, weight_takeoff):
     aux2 = (1/L_to_D) + steady_gradient_of_climb
 
     thrust_to_weight_takeoff = aux1*aux2
-    return thrust_to_weight_takeoff
+    return thrust_to_weight_takeoff/thrust_lapse_at(vehicle, airfield_elevation, mach)
 # =============================================================================
 # MAIN
 # =============================================================================

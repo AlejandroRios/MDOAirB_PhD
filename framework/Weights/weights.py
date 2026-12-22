@@ -589,6 +589,14 @@ def fixed_equipment_mass(vehicle, maximum_takeoff_weight, fuel_weight):
     return (hydraulic_system_mass + electrical_system_mass + avionics_mass + air_ice_pressure_system_mass + oxygen_system_mass + APU_mass + furnishing_mass + paint_mass + systems['safety'] + systems['handling_gear'] + slats_mass)*lb_to_kg
 
 
+OEW_CALIBRATION_FACTOR = 1.0
+
+
+def oew_calibration_factor():
+    import os
+    return float(os.environ.get('MDOAIRB_OEW_CALIBRATION', OEW_CALIBRATION_FACTOR))
+
+
 def aircraft_empty_weight(vehicle, maximum_takeoff_weight, fuel_mass, engine_static_thrust, mach, altitude):
     """
     Description: 
@@ -680,6 +688,15 @@ def aircraft_empty_weight(vehicle, maximum_takeoff_weight, fuel_mass, engine_sta
     # B-50: o OEW inclui a tripulação (100 kg por tripulante). Antes ela só
     # entrava no MTOW do dimensionamento e ficava fora das missões da rede.
     aircraft['operational_empty_weight'] += aircraft['crew_number']*100
+    # B-60: itens do operador (comissaria e água ~6 kg/pax, equipamento de
+    # emergência ~2 kg/pax, combustível e óleo não utilizáveis ~0,4% do MTOW),
+    # que fazem parte do OEW e faltavam.
+    aircraft['operator_items_weight'] = 8*aircraft['passenger_capacity'] + 0.004*maximum_takeoff_weight
+    aircraft['operational_empty_weight'] += aircraft['operator_items_weight']
+    # B-60: fator de calibração opcional do peso vazio (1,0 = sem calibração;
+    # validação em reproducibility/fisica/VALIDACAO.md).
+    aircraft['operational_empty_weight'] += (oew_calibration_factor() - 1)*(
+        aircraft['structural_weight'] + aircraft['power_plant_weight'] + aircraft['fixed_equipment_weight'])
 
     return vehicle
 

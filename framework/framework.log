@@ -1,28 +1,8 @@
-2026-12-22 01:17:49,717 - /home/user/wt_phys/framework/Noise/Noise_Smith/noise_calculation     - INFO - ---- Start aircraft noise module ----
-2026-12-22 01:18:55,749 - /home/user/wt_phys/framework/Noise/Noise_Smith/noise_calculation     - INFO - Noise check execution time: 0:01:06.934801
-2026-12-22 01:18:55,750 - /home/user/wt_phys/framework/Noise/Noise_Smith/noise_calculation     - INFO - ---- End aircraft noise module ----
-/home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - ---- Start wetted area module ----
-2026-12-22 01:15:27,549 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - Individual wetted area [m2]: 559.5308695025766
-2026-12-22 01:15:27,549 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - ---- End wetted area module ----
-2026-12-22 01:16:26,684 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - ---- Start wetted area module ----
-2026-12-22 01:16:29,050 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - Individual wetted area [m2]: 674.7072101576441
-2026-12-22 01:16:29,050 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - ---- End wetted area module ----
-2026-12-22 01:17:06,441 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - ---- Start wetted area module ----
-2026-12-22 01:17:08,040 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - Individual wetted area [m2]: 674.7072101576441
-2026-12-22 01:17:08,040 - /home/user/wt_phys/framework/Sizing/Geometry/wetted_area     - INFO - ---- End wetted area module ----
-g_check     - INFO - T/W required: takeoff 0.236, second segment 0.191, missed approach 0.188, cruise 0.286
-2026-12-22 01:16:24,900 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - Fan sizing 2: D = 1.284 m, T/W = 0.302, required = 0.286, cruise at 36000 ft
-2026-12-22 01:16:24,901 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- Start aircraft sizing module ----
-2026-12-22 01:16:24,902 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - Current individual vairables: [92.5, 89, 30, 23.5, -3, 38, 108, 4, 2300, 5]
-2026-12-22 01:16:29,074 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- Start sizing loop for tail sizing ----
-2026-12-22 01:17:06,334 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- End sizing loop for tail sizing ----
-2026-12-22 01:17:06,348 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - T/W required: takeoff 0.236, second segment 0.191, missed approach 0.188, cruise 0.286
-2026-12-22 01:17:06,349 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - Fan sizing 3: D = 1.262 m, T/W = 0.292, required = 0.286, cruise at 35000 ft
-2026-12-22 01:17:06,349 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- Start aircraft sizing module ----
-2026-12-22 01:17:06,350 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - Current individual vairables: [92.5, 89, 30, 23.5, -3, 38, 108, 4, 2300, 5]
-2026-12-22 01:17:08,068 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- Start sizing loop for tail sizing ----
-2026-12-22 01:17:49,696 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- End sizing loop for tail sizing ----
-2026-12-22 01:17:49,717 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - T/W required: takeoff 0.231, second segment 0.188, missed approach 0.186, cruise 0.269
-2026-12-22 01:18:55,750 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - Aircraft flags: [0, 0, 0, 0, 0, 0, 0]
-2026-12-22 01:18:55,750 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - Aircraft status (pass = 0, no pass =1): 0
-2026-12-22 01:18:55,750 - /home/user/wt_phys/framework/Sizing/airplane_sizing_check     - INFO - ---- End aircraft sizing module ----
+2022-05-29 16:18:56,978 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== Start writing aircraft results ====
+2022-05-29 16:18:56,982 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== End writing aircraft results ====
+2022-05-29 16:18:56,982 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== Start writing klm results ====
+2022-05-29 16:18:56,983 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== End writing klm results ====
+ly_network_optimization     - INFO - Network optimization status: Optimal
+2022-05-29 16:18:56,928 - c:\users\aarc8\2022-05-29 16:18:56,929 - c:\Users\aarc8\Documents\github\MDOAirB_base\framework\Optimization\aircraft_family_multiobjective     - INFO - Network profit [$USD]: 1858585
+2022-05-29 16:18:56,990 - c:\Users\aarc8\Documents\github\MDOAirB_base\framework\Optimization\aircraft_family_multiobjective     - INFO - Network profit excecution time: 0:06:00.562188
+2022-05-29 16:18:56,990 - c:\Users\aarc8\Documents\github\MDOAirB_base\framework\Optimization\aircraft_family_multiobjective     - INFO - ==== End network profit module ====
