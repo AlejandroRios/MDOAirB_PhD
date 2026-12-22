@@ -27,6 +27,8 @@ from datetime import datetime
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import copy
+
 import numpy as np
 import pandas as pd
 from framework.Aerodynamics.aerodynamic_coefficients_ANN import \
@@ -72,6 +74,13 @@ global GRAVITY, m2_to_ft2, lb_to_kg, friction_coefficient
 # Constants
 GRAVITY = 9.80665
 
+# Dimensionamento do fan pelo empuxo
+THRUST_MARGIN = 0.02        # folga sobre o T/W exigido
+MAX_ENGINE_ITERATIONS = 12
+INITIAL_CRUISE_ALTITUDE = 35000     # [ft] que o motor deve sustentar com o MTOW
+TYPICAL_THRUST_TO_WEIGHT = 0.35
+TYPICAL_PAYLOAD_FRACTION = 0.20
+
 
 # Convertion factors
 m2_to_ft2 = 10.7639
@@ -81,7 +90,7 @@ ft_to_m = 0.3048
 lbf_to_N = 4.448
 
 
-def airplane_sizing(vehicle,x=None):
+def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=True):
     """
     Description:
         - This function performs the sizing and checks of the aicraft.
@@ -198,6 +207,8 @@ def airplane_sizing(vehicle,x=None):
 
     operations['mach_cruise'] = operations['mach_maximum_operating'] - 0.02
     if engine['type'] == 0:
+        if fan_diameter is not None:
+            engine['diameter'] = fan_diameter/0.98
         engine['fan_diameter'] = engine['diameter']*0.98  # [m]
 
 
@@ -559,8 +570,12 @@ def airplane_sizing(vehicle,x=None):
         engine_TO_thrust = nn_unit_F.predict(scaler_F.transform([(0,0.0, 0.98)]))
 
     if engine['type'] == 0:
+        # Com o fan livre, a altitude escolhida cai junto com o motor e a exigência
+        # some; por isso o fan é dimensionado para uma altitude inicial fixa.
+        cruise_check_altitude = operations['cruise_altitude'] if fan_diameter is None \
+            else INITIAL_CRUISE_ALTITUDE
         engine_cruise_thrust, _ , vehicle = turbofan(
-            operations['cruise_altitude'] ,operations['mach_cruise'], 0.98, vehicle)
+            cruise_check_altitude ,operations['mach_cruise'], 0.98, vehicle)
     else:
         engine_cruise_thrust = nn_unit_F.predict(scaler_F.transform([(operations['cruise_altitude'] ,operations['mach_cruise'], 0.98)]))
 
@@ -576,6 +591,18 @@ def airplane_sizing(vehicle,x=None):
 
 
 
+
+    # T/W mínimo que atende a todas as restrições; dimensiona o fan
+    aircraft['thrust_to_weight'] = float(np.squeeze(ToW))
+    log.info('T/W required: takeoff {:.3f}, second segment {:.3f}, missed approach {:.3f}, cruise {:.3f}'.format(
+        *(float(np.squeeze(t)) for t in (ToW_takeoff, ToW_second_segment, ToW_missed_approach, ToW_cruise))))
+    aircraft['thrust_to_weight_required'] = float(max(
+        np.squeeze(t) for t in (ToW_takeoff, ToW_second_segment, ToW_missed_approach, ToW_cruise)))
+
+    if not evaluate_noise:
+        flags = [flag_landing, flag_takeoff, flag_climb_second_segment,
+                 flag_missed_approach, flag_cruise, flag_fuel, 0]
+        return max(flags), flags, vehicle
 
     # Noise check
     delta_CD_flap = drag_coefficient_flap(vehicle)
@@ -614,6 +641,62 @@ def airplane_sizing(vehicle,x=None):
     log.info('Aircraft status (pass = 0, no pass =1): {}'.format(status))
     log.info('---- End aircraft sizing module ----')
 
+    return status, flags, vehicle
+
+
+def initial_fan_diameter(vehicle, x):
+    """
+    Description:
+        - Primeira estimativa do fan: ciclo x[9] do deck, com T/W e fração de carga
+          paga típicos. Só acelera a convergência.
+    """
+    cycle = pd.read_pickle("Performance/Engine/Deck/engines.pkl").loc[int(x[9])]
+    engine = dict(vehicle['engine'], fan_diameter=1.0, bypass=cycle['BPR'],
+                  fan_pressure_ratio=cycle['FPR'], compressor_pressure_ratio=cycle['OPR'],
+                  turbine_inlet_temperature=cycle['TIT (K)'])
+    thrust_per_square_meter, _, _ = turbofan(0, 0, 1, {'engine': engine})
+    takeoff_mass = x[6]*vehicle['operations']['passenger_mass']/TYPICAL_PAYLOAD_FRACTION
+    thrust = TYPICAL_THRUST_TO_WEIGHT*takeoff_mass*GRAVITY/2
+    return float(np.sqrt(thrust/thrust_per_square_meter))
+
+
+def airplane_sizing(vehicle, x=None, scale_engine=True):
+    """
+    Description:
+        - Dimensiona a aeronave e, se for turbofan, o fan. O deck define só o ciclo
+          (BPR, FPR, OPR, TIT); o diâmetro é o que dá o T/W exigido
+          pela restrição mais severa, com folga THRUST_MARGIN.
+    Inputs:
+        - vehicle - dictionary containing aircraft parameters
+        - x - design variables
+        - scale_engine - False usa o diâmetro do deck, como na tese
+    Outputs:
+        - status, flags, vehicle - ver size_with_fixed_engine
+    """
+    if not scale_engine or int(x[9]) > 44:      # > 44: turboélice PW120, tamanho fixo
+        return size_with_fixed_engine(vehicle, x)
+
+    initial_vehicle = vehicle
+    fan_diameter = initial_fan_diameter(vehicle, x)
+    for iteration in range(1, MAX_ENGINE_ITERATIONS + 1):
+        status, flags, vehicle = size_with_fixed_engine(
+            copy.deepcopy(initial_vehicle), x, fan_diameter, evaluate_noise=False)
+        aircraft = vehicle['aircraft']
+        ratio = aircraft['thrust_to_weight']/aircraft['thrust_to_weight_required']
+        fan_diameter = vehicle['engine']['fan_diameter']
+        log.info('Fan sizing {}: D = {:.3f} m, T/W = {:.3f}, required = {:.3f}, cruise at {:.0f} ft'.format(
+            iteration, fan_diameter, aircraft['thrust_to_weight'],
+            aircraft['thrust_to_weight_required'], float(vehicle['operations']['cruise_altitude'])))
+        if 1 <= ratio <= 1 + 2*THRUST_MARGIN:
+            break
+        # empuxo proporcional à área do fan
+        fan_diameter = fan_diameter*np.sqrt((1 + THRUST_MARGIN)/ratio)
+    else:
+        raise RuntimeError('Fan sizing did not converge')
+
+    status, flags, vehicle = size_with_fixed_engine(
+        copy.deepcopy(initial_vehicle), x, fan_diameter)
+    vehicle['engine']['sizing_iterations'] = iteration
     return status, flags, vehicle
 # =============================================================================
 # MAIN

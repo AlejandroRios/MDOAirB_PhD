@@ -101,6 +101,12 @@ def sizing_tail(vehicle, mach, altitude):
         distance_vtxac_xcg = vertical_tail['aerodynamic_center_xposition'] - \
             aircraft['after_center_of_gravity_xposition']
 
+        # Asa grande demais para a fuselagem: a cauda cresce, puxa o CG para trás
+        # e o braço some. Sem este erro o cálculo seguia com NaN.
+        if not distance_vtxac_xcg > 0:
+            raise ValueError('sizing_tail: a cauda não converge (braço da EV = {:.1f} m)'.format(
+                float(distance_vtxac_xcg)))
+
         vertical_tail_area_new = (
             wing['area']*vertical_tail['volume']*wing['span'])/distance_vtxac_xcg
 

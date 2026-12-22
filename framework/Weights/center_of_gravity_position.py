@@ -113,7 +113,8 @@ def center_of_gravity(vehicle):
             (wing['span']/2)*np.tan(wing['sweep_leading_edge'] *
                                     deg_to_rad) - 0.1*engine['length']
         engine_2_center_of_gravity_xposition = 0
-        engine_moment = engine['weight']*engine['center_of_gravity_xposition']
+        engine_moment = aircraft['number_of_engines'] * \
+            engine['weight']*engine['center_of_gravity_xposition']
         engine_2_moment = 0
 
         # == propulsion system ==

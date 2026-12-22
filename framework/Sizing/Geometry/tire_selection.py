@@ -117,8 +117,12 @@ def tire_selection(load, V_qualified, pneu_pressure, selection_criteria):
         tire_selected = df_tires_meet_condition.loc[df_tires_meet_condition['weight']
                                                     == df_tires_meet_condition['weight'].min(), :]
 
-    tire_diameter = float(tire_selected['diameter'])*in_to_m
-    tire_width = float(tire_selected['width'])*in_to_m
+    if tire_selected.empty:
+        raise ValueError('nenhum pneu do catálogo atende a carga = {:.0f} lb, velocidade = {:.0f} mph, '
+                         'pressão máx. = {:.0f} psi'.format(load, speed, float(pneu_pressure)))
+    # empate de peso no catálogo: fica o primeiro
+    tire_diameter = float(tire_selected['diameter'].iloc[0])*in_to_m
+    tire_width = float(tire_selected['width'].iloc[0])*in_to_m
     return tire_diameter, tire_width
 # =============================================================================
 # MAIN
