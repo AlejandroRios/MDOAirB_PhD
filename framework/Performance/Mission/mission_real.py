@@ -23,6 +23,10 @@ TODO's:
 # IMPORTS
 # =============================================================================
 import numpy as np
+
+
+class MissionInfeasibleError(ValueError):
+    """A missão não cabe nos pesos limites e na capacidade de combustível."""
 from datetime import datetime
 import math
 
@@ -432,7 +436,7 @@ def mission(vehicle, airport_dep, takeoff_runway, airport_des, landing_runway, r
         MTOW_LW = max_landing_mass + total_mission_burned_fuel
 
         delta_1 = max_takeoff_mass - MTOW_ZFW
-        delta_2 = total_fuel_on_board - wing['fuel_capacity']
+        delta_2 = total_fuel_on_board - aircraft.get('total_fuel_capacity', wing['fuel_capacity'])  # B-63
         delta_3 = max_takeoff_mass - MTOW_LW
 
         extra = (max_takeoff_mass - operational_empty_weight -
@@ -455,6 +459,12 @@ def mission(vehicle, airport_dep, takeoff_runway, airport_des, landing_runway, r
             f = 1
 
         passenger_capacity = np.round(payload/operations['passenger_mass'])
+        # B-63: sem limite inferior, a redução de carga paga chegava a
+        # passageiros negativos e a missão era aceita assim mesmo.
+        if passenger_capacity < 1:
+            raise MissionInfeasibleError(
+                'missão inviável: combustível e pesos limites não deixam carga paga '
+                '(passageiros = {:.0f})'.format(passenger_capacity))
         load_factor = passenger_capacity/passenger_capacity_initial*100
 
     

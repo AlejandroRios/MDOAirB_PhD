@@ -505,7 +505,11 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         # fuel deficit
 
         other_elements_fuel = zero_fidelity_fuel_capacity(vehicle)
-        delta_fuel = (other_elements_fuel + wing['fuel_capacity']) - 1.005*fuel_mass
+        # B-63: a capacidade total (asa + tanque central, fuselagem e
+        # empenagem) fica guardada para que as missões usem o mesmo valor do
+        # dimensionamento; antes elas usavam só o tanque da asa.
+        aircraft['total_fuel_capacity'] = float(other_elements_fuel + wing['fuel_capacity'])
+        delta_fuel = aircraft['total_fuel_capacity'] - 1.005*fuel_mass
 
     if delta_fuel < 0:
         flag_fuel = 1
