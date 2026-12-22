@@ -247,7 +247,6 @@ def calculate_PNLT(f,SPL):
 
 
     return Cfin
-@jit(nopython=True)
 def calculate_EPNdB(tempo,PNLT):
     """
     Description:
@@ -259,31 +258,23 @@ def calculate_EPNdB(tempo,PNLT):
         - EPNdB - effectively perceived noise [EPNdB]
     """
 
-    ## CORPO DA FUNÇÃO ##
-    PNLTM               = max(PNLT)                                            # Determinação do PNLT máximo
-    PNLTL               = PNLTM-10                                             # Determinação do nível mínimo a ser considerado
-    
-    a1                  = max(np.shape(PNLT))                                       # Determinação das variáveis de controle do cálculo
-    dt                  = 0.5                                  # Determinação das variáveis de controle do cálculo
-    for i1 in range(0,a1-1):                                                               # Separação dos valores de PNLT que serão usados
-        if PNLT[i1+1]>PNLTL and PNLT[i1]<PNLTL:
-            ind1        = i1+1
-        else:
-            ind1        = 1
-
-        if PNLT[i1+1]<PNLTL and PNLT[i1]>PNLTL:
-            ind2        = i1+1
-        else:
-            ind2        = a1
-
-    # Somatório do ruído
-    termo1              = 0
-    for i1 in range(ind1,ind2):
-        termo1          = termo1+dt*10**(PNLT[i1]/10)
-
-    D                   = 10*np.log10(0.1*termo1)-PNLTM-13                        # Determinação do fator de correção
-    EPNdB               = PNLTM+D                                              # Determinação de EPNdB
-
+    # B-53: a janela de 10 dB era sobrescrita a cada passo do laço (só o
+    # último ponto contava) e o fator -13 dB era aplicado duas vezes: o
+    # somatório já incluía dt = 0,5 s e T0 = 10 s. Resultado: EPNdB cerca de
+    # 13 dB abaixo do correto.
+    PNLT = np.ravel(np.asarray(PNLT, dtype=float))
+    dt = 0.5  # [s]
+    peak = int(np.nanargmax(PNLT))
+    PNLTM = PNLT[peak]
+    PNLTL = PNLTM - 10
+    first = peak
+    while first > 0 and PNLT[first-1] >= PNLTL:
+        first -= 1
+    last = peak
+    while last < len(PNLT) - 1 and PNLT[last+1] >= PNLTL:
+        last += 1
+    energy = np.sum(dt*10**(PNLT[first:last+1]/10))
+    EPNdB = 10*np.log10(energy/10)  # = PNLTM + D, com T0 = 10 s
     return EPNdB
 # =============================================================================
 # MAIN

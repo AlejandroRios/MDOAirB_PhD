@@ -195,7 +195,8 @@ def fuselage_mass(V_dive, vehicle):
     fuselage = vehicle['fuselage']
     engine = vehicle['engine']
 
-    V_dive = V_dive/kn_to_m_s
+    # B-47: V_dive já chega em KEAS; a antiga divisão por 0,5144 multiplicava
+    # a velocidade por 1,94 (fuselagem 39% mais pesada).
 
     fuselage_configuration = "pressurized"
 
@@ -621,9 +622,12 @@ def aircraft_empty_weight(vehicle, maximum_takeoff_weight, fuel_mass, engine_sta
     _, _, sigma, _, _, _, _, a = atmosphere_ISA_deviation(
         altitude, 0)
 
-    V_cruise = mach*a
-    V_cruise_keas = V_cruise*sigma**0.5
-    V_dive = 1.25*V_cruise_keas
+    # B-47: a velocidade de mergulho era 1,25 vez a velocidade equivalente de
+    # cruzeiro no teto (onde a EAS é mínima), cerca de 270 kt. As fórmulas de
+    # Torenbeek pedem a V_D de projeto em KEAS; usa-se V_D = 1,25 V_C, com
+    # V_C igual à VMO (KCAS ~ KEAS onde a VMO governa).
+    V_cruise_keas = vehicle['operations']['max_operating_speed']
+    V_dive = 1.25*V_cruise_keas  # [KEAS]
 
     # Structural weight
     wing['weight'] = wing_mass(vehicle, maximum_takeoff_weight, mach, altitude)
@@ -673,6 +677,9 @@ def aircraft_empty_weight(vehicle, maximum_takeoff_weight, fuel_mass, engine_sta
 
     aircraft['operational_empty_weight'] = aircraft['structural_weight'] + \
         aircraft['power_plant_weight'] + aircraft['fixed_equipment_weight']
+    # B-50: o OEW inclui a tripulação (100 kg por tripulante). Antes ela só
+    # entrava no MTOW do dimensionamento e ficava fora das missões da rede.
+    aircraft['operational_empty_weight'] += aircraft['crew_number']*100
 
     return vehicle
 

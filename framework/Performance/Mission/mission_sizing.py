@@ -49,7 +49,7 @@ from framework.Sizing.performance_constraints import (regulated_landing_weight,
 from framework.Performance.Engine.engine_performance import turbofan
 
 from framework.Weights.weights import aircraft_empty_weight
-from framework.Performance.Mission.reserve_fuel import reserve_fuel
+from framework.Performance.Mission.reserve_fuel import reserve_fuel, holding_fuel_simplified
 from framework.Sizing.Geometry.sizing_tail import sizing_tail
 from framework.utilities.logger import get_logger
 # =============================================================================
@@ -376,6 +376,10 @@ def mission_sizing(vehicle, airport_departure, airport_destination):
     if iteration >= 200:
         raise ValueError
 
+    # B-54: guarda o Mach de cruzeiro da missão principal; o trecho da
+    # alternativa sobrescreve operations['mach_cruise'] e esse valor vazava
+    # para as verificações seguintes (empuxo de cruzeiro, subida residual).
+    mach_cruise_main_mission = operations['mach_cruise']
     final_mission_mass = final_cruise_mass - total_burned_fuel
     total_mission_burned_fuel = max_takeoff_mass - final_mission_mass
     total_mission_flight_time = total_climb_time + \
@@ -414,8 +418,10 @@ def mission_sizing(vehicle, airport_departure, airport_destination):
     # Minimum distance at cruise stage
     Dmin = 10*operations['mach_cruise']*min_cruise_time
 
+    # B-49: o teto do voo para a alternativa era limitado pelo alcance da
+    # missão principal; a alternativa (100 nm) subia até o teto de cruzeiro.
     K2 = (
-        performance['range']
+        operations['alternative_airport_distance']
         - Dmin
         + g_climb*(airport_departure['elevation'] + 1500)
         + g_descent*(airport_destination['elevation'] + 1500)
@@ -563,23 +569,32 @@ def mission_sizing(vehicle, airport_departure, airport_destination):
     if iteration >= 200:
         raise ValueError
 
-    final_mission_mass_alternative = final_cruise_mass - total_burned_fuel
+    # B-49: total_burned_fuel aqui era o combustível da subida da alternativa,
+    # já descontado em mass_at_top_of_climb (contagem dupla). A descida da
+    # alternativa não é modelada.
+    final_mission_mass_alternative = final_cruise_mass
     total_mission_burned_fuel_alternative = max_alternative_mass - final_mission_mass_alternative
     total_mission_flight_time_alternative = total_climb_time + \
-        total_cruise_time + total_descent_time
+        total_cruise_time
     total_mission_distance_alternative = distance_mission
 
     # Reserve fuel
     # 0 if simplified computation | 1 if full computation
     reserve_fuel_calculation_type = 0
-    contingency_fuel = contingency_fuel_percent*(total_mission_burned_fuel + total_mission_burned_fuel_alternative)
-
     landing_weight = max_takeoff_mass - total_mission_burned_fuel
+
+    # B-48: a contingência e a espera de 30 min eram calculadas (ou lidas) mas
+    # não entravam no MTOW. Agora as reservas seguem a mesma regra das
+    # missões da rede (mission.py): alternativa + espera + contingência
+    # sobre o combustível da etapa.
+    contingency_fuel = contingency_fuel_percent*total_mission_burned_fuel
+    holding_fuel_mass = holding_fuel_simplified(landing_weight, holding_time)
 
     taxi_time = (0.51 * 1E-6 * max_takeoff_mass + 0.125)*60
     taxi_fuel = 0.005 * max_takeoff_mass
 
-    total_mission_burned_fuel_complete = total_mission_burned_fuel + total_mission_burned_fuel_alternative + taxi_fuel
+    total_mission_burned_fuel_complete = total_mission_burned_fuel + total_mission_burned_fuel_alternative + \
+        holding_fuel_mass + contingency_fuel + taxi_fuel
     total_mission_time_complete = total_mission_flight_time + total_mission_flight_time_alternative + taxi_time
     total_mission_distance_complete = total_mission_distance
 
@@ -600,7 +615,7 @@ def mission_sizing(vehicle, airport_departure, airport_destination):
                                         engine_static_thrust, operations['mach_maximum_operating']-0.02, max_altitude)
                                         
         MTOW_new = aircraft['payload_weight'] + aircraft['operational_empty_weight'] + \
-            aircraft['crew_number']*100 + total_mission_burned_fuel_complete*1.0025
+            total_mission_burned_fuel_complete*1.0025  # B-50: tripulação agora faz parte do OEW
         MTOW_error = abs(MTOW_calculated - MTOW_new)
 
         MTOW_calculated = 0.2*MTOW_calculated + 0.8*MTOW_new
@@ -619,6 +634,7 @@ def mission_sizing(vehicle, airport_departure, airport_destination):
     # end_time = datetime.now()
     # log.info('Mission sizing execution time: {}'.format(end_time - start_time))
 
+    operations['mach_cruise'] = mach_cruise_main_mission
     return vehicle, MTOW_calculated, total_mission_burned_fuel_complete, landing_weight
 
 

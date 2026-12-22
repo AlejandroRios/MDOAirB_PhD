@@ -58,8 +58,10 @@ def approach_noise(time_vec,velocity_vec,distance_vec,altitude_vec,landing_param
     """
     aircraft = vehicle['aircraft']
 
-    XA = noise_parameters['takeoff_longitudinal_distance_mic']
-    dlat = noise_parameters['takeoff_lateral_distance_mic'] 
+    # B-53: o microfone de aproximação usava as distâncias do microfone de
+    # decolagem (6500 m), em vez de 2000 m antes da cabeceira.
+    XA = noise_parameters['landing_longitudinal_distance_mic']
+    dlat = noise_parameters['landing_lateral_distance_mic']
 
     tetaout = []
     airframe_noise = []

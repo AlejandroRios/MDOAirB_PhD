@@ -89,6 +89,27 @@ def _load_neural_networks():
     return load('NN_induced'), load('NN_wave'), load('NN_cd0'), load('NN_CL')
 
 
+KORN_TECHNOLOGY_FACTOR = 0.935  # aerofólio supercrítico moderno (Mason: 0,87 a 0,95)
+
+
+def wave_drag_model():
+    import os
+    return os.environ.get('MDOAIRB_WAVE_DRAG', 'korn').lower()
+
+
+def korn_wave_drag(mach, CL, sweep_c_4_deg, thickness_ratio):
+    """
+    Arrasto de onda pela equação de Korn estendida para asa enflechada e a
+    lei de Lock: M_dd = k/cos - (t/c)/cos^2 - CL/(10 cos^3);
+    M_cr = M_dd - (0.1/80)^(1/3); CDw = 20 (M - M_cr)^4 para M > M_cr.
+    """
+    cos_sweep = np.cos(np.radians(sweep_c_4_deg))
+    CL = float(np.ravel(CL)[0])
+    mach_dd = KORN_TECHNOLOGY_FACTOR/cos_sweep - thickness_ratio/cos_sweep**2 - CL/(10*cos_sweep**3)
+    mach_cr = mach_dd - (0.1/80)**(1/3)
+    return 20*(mach - mach_cr)**4 if mach > mach_cr else 0.0
+
+
 def aerodynamic_coefficients_ANN(vehicle, altitude, mach, CL, alpha_deg,switch_neural_network):
     '''
     Description:
@@ -115,7 +136,9 @@ def aerodynamic_coefficients_ANN(vehicle, altitude, mach, CL, alpha_deg,switch_n
         'angle_of_attack': alpha_deg*np.pi/180,
         'aspect_ratio': wing['aspect_ratio'],
         'taper_ratio': wing['taper_ratio'],
-        'leading_edge_sweep': wing['sweep_c_4']*np.pi/180,
+        # B-51: a rede foi treinada com o enflechamento do bordo de ataque
+        # (faixa de 10 a 35 graus); antes recebia o enflechamento a c/4.
+        'leading_edge_sweep': wing['sweep_leading_edge']*np.pi/180,
         'inboard_wing_dihedral': 3*np.pi/180,
         'outboard_wing_dihedral': 5*np.pi/180,
         'break_position': wing['semi_span_kink'],
@@ -181,6 +204,14 @@ def aerodynamic_coefficients_ANN(vehicle, altitude, mach, CL, alpha_deg,switch_n
     
     # Total wing drag sum
     CDfp = 1.04*CDfp
+    # B-59: o arrasto de onda da rede fica em 50 a 70 counts já em Mach 0,70
+    # e quase não cresce depois de Mach 0,78 (não há divergência de arrasto).
+    # Com isso o Mach de alcance máximo sempre batia no MMO. Por padrão, o
+    # arrasto de onda passa a vir da equação de Korn com a lei de Lock;
+    # MDOAIRB_WAVE_DRAG=ann volta à rede.
+    if wave_drag_model() == 'korn':
+        CDwave = korn_wave_drag(mach, CL_input if switch_neural_network == 0 else CLout,
+                                wing['sweep_c_4'], wing['mean_thickness'])
     CDwing = CDfp + CDwave + CDind
 
     return CDwing, CLout

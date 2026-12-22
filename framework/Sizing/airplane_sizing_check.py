@@ -90,6 +90,21 @@ ft_to_m = 0.3048
 lbf_to_N = 4.448
 
 
+def chapter14_cumulative_limit(maximum_takeoff_weight):
+    """Limite cumulativo do Anexo 16, Capítulo 14, para bimotores [EPNdB]:
+    soma dos limites do Capítulo 3 (lateral, aproximação e sobrevoo) menos 17."""
+    M = maximum_takeoff_weight/1000  # [t]
+    lateral = 94.0 if M >= 400 else (88.6 if M < 35 else 80.87 + 8.51*np.log10(M))
+    approach = 105.0 if M >= 280 else (98.0 if M < 35 else 86.03 + 7.75*np.log10(M))
+    flyover = 101.0 if M >= 385 else (89.0 if M < 48.1 else 66.65 + 13.29*np.log10(M))
+    return lateral + approach + flyover - 17
+
+
+def noise_constraint_active():
+    import os
+    return os.environ.get('MDOAIRB_NOISE_CONSTRAINT', '0') == '1'
+
+
 def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=True):
     """
     Description:
@@ -241,7 +256,9 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         horizontal_tail['position'] == 2
 
     classification = 0
-    for i in range(1, fuselage['pax_transitions']-1):
+    # B-55: o laço parava antes do segundo ponto de transição (95 pax), e
+    # a classe intermediária de contêiner (LD3-45W) nunca era escolhida.
+    for i in range(1, fuselage['pax_transitions']):
         track = aircraft['passenger_capacity'] - \
             fuselage['transition_points'][i-1]
         if track < 0:
@@ -469,7 +486,9 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
     log.info('---- End sizing loop for tail sizing ----')
 
     # Sizing Checks
-    if MTOW_count > max_MTOW_count:
+    # B-56: o laço para em MTOW_count == max_MTOW_count, então a condição
+    # antiga (>) nunca era verdadeira e a não convergência passava sem aviso.
+    if delta_MTOW > 100:
         print('MTOW calculation not converged')
         flag_requirements = 1
         DOC = 100
@@ -502,7 +521,8 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
     # Regulated takeoff and landing checks
     maximum_takeoff_weight = aircraft['maximum_takeoff_weight']
     maximum_landing_weight = landing_weight
-    aircraft['maximum_zero_fuel_weight'] = maximum_landing_weight*0.98
+    # B-57: MZFW era 0,98 x MLW, sem relação com o OEW e a carga paga.
+    aircraft['maximum_zero_fuel_weight'] = aircraft['operational_empty_weight'] + aircraft['payload_weight']
 
     # engine['maximum_thrust'] = (
     #     aircraft['number_of_engines']*engine['maximum_thrust']*lb_to_kg)*GRAVITY  # Test this
@@ -525,7 +545,9 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
 
 
 
-    if  WoS > WtoS_landing:
+    # B-58: o limite de pouso vale para o peso de pouso; antes comparava o
+    # MTOW/S com o limite de MLW/S.
+    if maximum_landing_weight/wing['area'] > WtoS_landing:
         flag_landing = 1
     else:
         flag_landing = 0
@@ -580,7 +602,8 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         engine_cruise_thrust = nn_unit_F.predict(scaler_F.transform([(operations['cruise_altitude'] ,operations['mach_cruise'], 0.98)]))
 
 
-    ToW_cruise = residual_rate_of_climb(vehicle, airport_departure, aircraft['maximum_takeoff_weight']*GRAVITY,engine_cruise_thrust)
+    ToW_cruise = residual_rate_of_climb(vehicle, airport_departure, aircraft['maximum_takeoff_weight']*GRAVITY,engine_cruise_thrust,
+                                       altitude=cruise_check_altitude if engine['type'] == 0 else None)
 
     # ToW_cruise2 = residual_rate_of_climb2(vehicle, airport_departure, aircraft['maximum_takeoff_weight']*GRAVITY,engine_TO_thrust)
 
@@ -620,7 +643,16 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
 
     total_noise = takeoff_noise + sideline_noise + landing_noise
 
-    if total_noise > 280:
+    # B-53: o limite fixo de 280 EPNdB não seguia o Anexo 16 citado na tese.
+    # Agora é o limite cumulativo do Capítulo 14 (Capítulo 3 menos 17 EPNdB),
+    # função do MTOW. Como o modelo de ruído ainda não reproduz aeronaves
+    # reais, a restrição só é aplicada com MDOAIRB_NOISE_CONSTRAINT=1.
+    noise_limit = chapter14_cumulative_limit(aircraft['maximum_takeoff_weight'])
+    aircraft['noise_cumulative'] = float(total_noise)
+    aircraft['noise_cumulative_limit'] = float(noise_limit)
+    if not noise_constraint_active():
+        flag_noise = 0
+    elif not np.isfinite(total_noise) or total_noise > noise_limit:
         flag_noise = 1
     else:
         flag_noise = 0

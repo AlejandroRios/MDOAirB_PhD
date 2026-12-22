@@ -35,66 +35,50 @@ from framework.Aerodynamics.aerodynamic_coefficients_ANN import aerodynamic_coef
 # =============================================================================
 ft_to_m = 0.3048
 kt_to_ms = 0.514444
-def residual_rate_of_climb(vehicle, airport_departure, weight_takeoff,engine_cruise_thrust):
+def residual_rate_of_climb(vehicle, airport_departure, weight_takeoff, engine_cruise_thrust, altitude=None):
     """
     Description:
-        - This function calculates the residual rate of climb
+        - T/W de decolagem necessário para manter a razão de subida residual
+          (performance['residual_rate_of_climb'], ft/min) na altitude e Mach
+          de cruzeiro, com o peso de decolagem.
+        - B-52: a versão anterior usava a L/D de decolagem (CLmax_TO/1,44 ao
+          nível do mar) e ignorava a razão de subida exigida.
     Inputs:
         - vehicle - dictionary containing aircraft parameters
-        - airport_departure
-        - weight_takeoff - takeoff weight [N]
-        - engine_cruise_thrust - [N]
+        - airport_departure - not used, kept for compatibility
+        - weight_takeoff - [N]
+        - engine_cruise_thrust - thrust of one engine at cruise condition [N]
+        - altitude - altitude where engine_cruise_thrust was computed [ft];
+          default operations['cruise_altitude']
     Outputs:
-        - thrust_to_weight_residual
+        - thrust_to_weight_residual - required takeoff thrust-to-weight ratio
     """
-
     aircraft = vehicle['aircraft']
     wing = vehicle['wing']
     engine = vehicle['engine']
+    operations = vehicle['operations']
+    performance = vehicle['performance']
 
-    CL_maximum_takeoff = aircraft['CL_maximum_takeoff']/(1.2**2)
-    wing_surface = wing['area']
-    maximum_takeoff_weight = weight_takeoff  # [N]
+    if altitude is None:
+        altitude = operations['cruise_altitude']  # [ft]
+    mach = operations['mach_cruise']
+    _, _, _, _, _, rho, _, a = atmosphere_ISA_deviation(altitude, 0)
+    V = mach*a*kt_to_ms  # [m/s]
+    # Peso no início do cruzeiro: decolagem menos ~2% gastos na subida.
+    weight_top_of_climb = 0.98*weight_takeoff
+    CL = weight_top_of_climb/(0.5*rho*V**2*wing['area'])
 
-    airfield_elevation = airport_departure['elevation']
-    airfield_delta_ISA = airport_departure['tref']
-    
-    thrust_takeoff = engine['maximum_thrust']
-
-    _, _, _, _, _, rho, _, a = atmosphere_ISA_deviation(
-        airfield_elevation, airfield_delta_ISA)  # [kg/m3]
-
-    V = 1.2*np.sqrt(2*maximum_takeoff_weight /
-                    (CL_maximum_takeoff*wing_surface*rho))
-    mach = V/a*kt_to_ms
-    phase = 'cruise'
-
-    # CD_takeoff = zero_fidelity_drag_coefficient(aircraft_data, CL_maximum_takeoff, phase)
-    # Input for neural network: 0 for CL | 1 for alpha
-    switch_neural_network = 0
-    alpha_deg = 1
     CD_wing, _ = aerodynamic_coefficients_ANN(
-        vehicle, airfield_elevation*ft_to_m, mach, CL_maximum_takeoff,alpha_deg,switch_neural_network)
+        vehicle, altitude*ft_to_m, mach, CL, 0, 0)
+    CD_ubrige = wing['friction_coefficient'] * \
+        (aircraft['wetted_area'] - wing['wetted_area'])/wing['area']
+    L_to_D = CL/(CD_wing + CD_ubrige)
 
-    friction_coefficient = wing['friction_coefficient']
-    CD_ubrige = friction_coefficient * \
-        (aircraft['wetted_area'] - wing['wetted_area']) / \
-        wing['area']
+    rate_of_climb = performance['residual_rate_of_climb']*ft_to_m/60  # [m/s]
+    thrust_to_weight_cruise = 1/L_to_D + rate_of_climb/V
+    thrust_lapse = float(np.ravel(engine_cruise_thrust)[0])/float(np.ravel(engine['maximum_thrust'])[0])
+    return float(thrust_to_weight_cruise/thrust_lapse)
 
-    CD_takeoff = CD_wing + CD_ubrige
-
-    L_to_D = CL_maximum_takeoff/CD_takeoff
-    if aircraft['number_of_engines']  == 2:
-        steady_gradient_of_climb = 0.024  # 2.4% for two engines airplane
-    elif aircraft['number_of_engines']  == 3:
-        steady_gradient_of_climb = 0.027  # 2.4% for two engines airplane
-    elif aircraft['number_of_engines']  == 4:
-        steady_gradient_of_climb = 0.03  # 2.4% for two engines airplane
-
-
-    thrust_to_weight_residual = 1/((engine_cruise_thrust/thrust_takeoff)*L_to_D)
-
-    return thrust_to_weight_residual
 
 def residual_rate_of_climb2(vehicle, airport_departure, weight_takeoff,engine_TO_thrust):
     """

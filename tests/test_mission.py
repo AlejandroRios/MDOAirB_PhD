@@ -43,7 +43,6 @@ def test_climb_reaches_target_altitude(vehicle):
     assert 0 < fuel < 0.05 * mtow
 
 
-@pytest.mark.xfail(reason="B-05: a massa não é atualizada entre os passos do cruzeiro")
 def test_cruise_is_additive_in_distance(vehicle):
     """Voar 800 nm de uma vez deve gastar o mesmo que voar 400 nm duas vezes em sequência."""
     m0 = 0.95 * vehicle["aircraft"]["maximum_takeoff_weight"]

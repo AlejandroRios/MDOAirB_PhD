@@ -126,8 +126,11 @@ def cruise_performance_simple(altitude, delta_ISA, mach, mass, distance_cruise, 
         mass_fuel_cruise.append(mass_fuel)
         time_cruise.append(time)
         d = d+step_cruise
+        # B-05: a massa não era atualizada entre os passos, e todo o cruzeiro
+        # era voado com a massa inicial (combustível superestimado).
+        mass = mass - mass_fuel
 
-    final_mass = mass - sum(mass_fuel_cruise)
+    final_mass = mass
     time_cruise = sum(time_cruise)
 
     return time_cruise, final_mass
