@@ -95,8 +95,8 @@ def maximum_altitude(vehicle, initial_altitude, limit_altitude, mass,
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         thrust_to_weight = aircraft['number_of_engines'] * \
             thrust_force/(mass*GRAVITY)
@@ -127,8 +127,8 @@ def maximum_altitude(vehicle, initial_altitude, limit_altitude, mass,
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         thrust_to_weight = aircraft['number_of_engines'] * \
             thrust_force/(mass*GRAVITY)
@@ -159,8 +159,8 @@ def maximum_altitude(vehicle, initial_altitude, limit_altitude, mass,
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         thrust_to_weight = aircraft['number_of_engines'] * \
             thrust_force/(mass*GRAVITY)
@@ -243,8 +243,8 @@ def optimum_altitude(vehicle, initial_altitude, limit_altitude, mass,
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         thrust_to_weight = aircraft['number_of_engines'] * \
             thrust_force/(mass*GRAVITY)
@@ -281,8 +281,8 @@ def optimum_altitude(vehicle, initial_altitude, limit_altitude, mass,
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         thrust_to_weight = aircraft['number_of_engines'] * \
             thrust_force/(mass*GRAVITY)
@@ -320,8 +320,8 @@ def optimum_altitude(vehicle, initial_altitude, limit_altitude, mass,
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         thrust_to_weight = aircraft['number_of_engines'] * \
             thrust_force/(mass*GRAVITY)

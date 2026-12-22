@@ -97,8 +97,8 @@ def decelaration_to_250(rate_of_climb, descent_V_cas, delta_ISA, vehicle):
             _, fuel_flow_2 , vehicle = turbofan(
                 10000+delta_altitude_initial, mach_2, 0.4, vehicle)
         else:
-            fuel_flow_1 = nn_unit_FC.predict(scaler_FC.transform([(10000, mach_1, 0.4)]))
-            fuel_flow_2 = nn_unit_FC.predict(scaler_FC.transform([(10000+delta_altitude_initial, mach_2, 0.4)]))      
+            fuel_flow_1 = float(nn_unit_FC.predict(scaler_FC.transform([(10000, mach_1, 0.4)]))[0])
+            fuel_flow_2 = float(nn_unit_FC.predict(scaler_FC.transform([(10000+delta_altitude_initial, mach_2, 0.4)]))[0])      
 
 
 

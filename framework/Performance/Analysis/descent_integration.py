@@ -359,8 +359,8 @@ def climb(time, state, climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria
         thrust_force, fuel_flow , vehicle = turbofan(
             altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
     else:
-        thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-        fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+        thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+        fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
 
     total_thrust_force = thrust_force*aircraft['number_of_engines']
@@ -372,8 +372,8 @@ def climb(time, state, climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
         TSFC = (fuel_flow*GRAVITY)/thrust_force
         total_fuel_flow = aircraft['number_of_engines'] * fuel_flow

@@ -603,8 +603,8 @@ def mission_sizing(vehicle, airport_departure, airport_destination):
         engine_static_thrust, fuel_flow , vehicle = turbofan(
         0, 0, 1, vehicle)
     else:
-        engine_static_thrust = nn_unit_F.predict(scaler_F.transform([(0, 0, 1)]))
-        fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(0, 0, 1)]))
+        engine_static_thrust = float(nn_unit_F.predict(scaler_F.transform([(0, 0, 1)]))[0])
+        fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(0, 0, 1)]))[0])
 
     MTOW_error = 1E06
     MTOW_calculated = max_takeoff_mass

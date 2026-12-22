@@ -99,7 +99,7 @@ def wetted_area(vehicle):
         0, 0, 1, vehicle)  # force [N], fuel flow [kg/hr]
 
     else:
-        engine_thrust = nn_unit_F.predict(scaler_F.transform([(0, 0, 1)]))
+        engine_thrust = float(nn_unit_F.predict(scaler_F.transform([(0, 0, 1)]))[0])
 
     engine_thrust_lbf= engine_thrust*N_to_lbf
 

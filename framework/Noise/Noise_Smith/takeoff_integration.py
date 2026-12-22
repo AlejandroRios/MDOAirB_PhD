@@ -161,8 +161,8 @@ def takeoff_integration(
                 fan_rotation[i] = engine['fan_rotation']
                 compressor_rotation[i] = engine['compressor_rotation']
             else:
-                thrust_force = nn_unit_F.predict(scaler_F.transform([(0, mach_aux, 1)]))
-                fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(0, mach_aux, 1)]))
+                thrust_force = float(nn_unit_F.predict(scaler_F.transform([(0, mach_aux, 1)]))[0])
+                fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(0, mach_aux, 1)]))[0])
 
         fan_rotation_vec = fan_rotation
         compressor_rotation_vec = compressor_rotation
@@ -204,8 +204,8 @@ def takeoff_integration(
                 fan_rotation[i] = engine['fan_rotation']
                 compressor_rotation[i] = engine['compressor_rotation']
             else:
-                thrust_force = nn_unit_F.predict(scaler_F.transform([(0, mach_aux, 1)]))
-                fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(0, mach_aux, 1)]))
+                thrust_force = float(nn_unit_F.predict(scaler_F.transform([(0, mach_aux, 1)]))[0])
+                fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(0, mach_aux, 1)]))[0])
 
         fan_rotation_vec = fan_rotation
         compressor_rotation_vec = compressor_rotation
@@ -237,8 +237,8 @@ def takeoff_integration(
             thrust_force, fuel_flow, vehicle = turbofan(
                 initial_block_altitude, mach, 1, vehicle)
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(initial_block_altitude, mach, 1)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(initial_block_altitude, mach, 1)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(initial_block_altitude, mach, 1)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(initial_block_altitude, mach, 1)]))[0])
 
         
         engine = vehicle['engine']
@@ -283,8 +283,8 @@ def takeoff_integration(
                 thrust_force, fuel_flow, vehicle = turbofan(
                 altitude, mach, 1, vehicle)
             else:
-                thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, 1)]))
-                fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, 1)]))
+                thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, 1)]))[0])
+                fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, 1)]))[0])
 
             engine = vehicle['engine']
 
@@ -439,8 +439,8 @@ def flare(time,state,aircraft_parameters,takeoff_parameters,runaway_parameters,l
         thrust_force, fuel_flow, vehicle = turbofan(
         altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
     else:
-        thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-        fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+        thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+        fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
     
     total_thrust_force = thrust_force*aircraft['number_of_engines']
 
@@ -508,8 +508,8 @@ def climb(time, state, climb_V_cas, mach_climb, delta_ISA, final_block_altitude,
         thrust_force, fuel_flow , vehicle = turbofan(
             altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
     else:
-        thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-        fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+        thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+        fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
     
     thrust_to_weight = aircraft['number_of_engines'] * \
         thrust_force/(mass*GRAVITY)

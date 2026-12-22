@@ -366,8 +366,8 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         engine['maximum_thrust'], FC , vehicle = turbofan(
             0, 0.01, 1, vehicle)
     else:
-        engine['maximum_thrust'] = nn_unit_F.predict(scaler_F.transform([(0, 0.01, 1)]))
-        FC_ANN = nn_unit_FC.predict(scaler_FC.transform([(0, 0.01, 1)]))
+        engine['maximum_thrust'] = float(nn_unit_F.predict(scaler_F.transform([(0, 0.01, 1)]))[0])
+        FC_ANN = float(nn_unit_FC.predict(scaler_FC.transform([(0, 0.01, 1)]))[0])
 
     
     engine_static_trhust = engine['maximum_thrust']*0.95
@@ -592,7 +592,7 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         engine_TO_thrust, _ , vehicle = turbofan(
             0,0.0, 0.98, vehicle)
     else:
-        engine_TO_thrust = nn_unit_F.predict(scaler_F.transform([(0,0.0, 0.98)]))
+        engine_TO_thrust = float(nn_unit_F.predict(scaler_F.transform([(0,0.0, 0.98)]))[0])
 
     if engine['type'] == 0:
         # Com o fan livre, a altitude escolhida cai junto com o motor e a exigência
@@ -602,7 +602,7 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         engine_cruise_thrust, _ , vehicle = turbofan(
             cruise_check_altitude ,operations['mach_cruise'], 0.98, vehicle)
     else:
-        engine_cruise_thrust = nn_unit_F.predict(scaler_F.transform([(operations['cruise_altitude'] ,operations['mach_cruise'], 0.98)]))
+        engine_cruise_thrust = float(nn_unit_F.predict(scaler_F.transform([(operations['cruise_altitude'] ,operations['mach_cruise'], 0.98)]))[0])
 
 
     ToW_cruise = residual_rate_of_climb(vehicle, airport_departure, aircraft['maximum_takeoff_weight']*GRAVITY,engine_cruise_thrust,

@@ -200,8 +200,8 @@ def specific_fuel_consumption(vehicle, mach, altitude, delta_ISA, mass):
         thrust_force, fuel_flow , vehicle = turbofan(
             altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
     else:
-        thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-        fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+        thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+        fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
     FnR = mass*GRAVITY/L_over_D
 
@@ -214,8 +214,8 @@ def specific_fuel_consumption(vehicle, mach, altitude, delta_ISA, mass):
             thrust_force, fuel_flow , vehicle = turbofan(
                 altitude, mach, throttle_position, vehicle)  # force [N], fuel flow [kg/hr]
         else:
-            thrust_force = nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))
+            thrust_force = float(nn_unit_F.predict(scaler_F.transform([(altitude, mach, throttle_position)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(altitude, mach, throttle_position)]))[0])
 
 
         

@@ -108,8 +108,8 @@ def takeoff_profile(takeoff_parameters,landing_parameters,aircraft_parameters,ru
         if engine['type'] == 0:
             thrust,_ , vehicle= turbofan(0, i, 1, vehicle)
         else:
-            thrust = nn_unit_F.predict(scaler_F.transform([(0, i, 1)]))
-            fuel_flow = nn_unit_FC.predict(scaler_FC.transform([(0, i, 1)]))
+            thrust = float(nn_unit_F.predict(scaler_F.transform([(0, i, 1)]))[0])
+            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(0, i, 1)]))[0])
 
         
 

@@ -1,8 +1,24 @@
-2022-05-29 16:18:56,978 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== Start writing aircraft results ====
-2022-05-29 16:18:56,982 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== End writing aircraft results ====
-2022-05-29 16:18:56,982 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== Start writing klm results ====
-2022-05-29 16:18:56,983 - c:\users\aarc8\documents\github\mdoairb_base\framework\utilities\output     - INFO - ==== End writing klm results ====
-ly_network_optimization     - INFO - Network optimization status: Optimal
-2022-05-29 16:18:56,928 - c:\users\aarc8\2022-05-29 16:18:56,929 - c:\Users\aarc8\Documents\github\MDOAirB_base\framework\Optimization\aircraft_family_multiobjective     - INFO - Network profit [$USD]: 1858585
-2022-05-29 16:18:56,990 - c:\Users\aarc8\Documents\github\MDOAirB_base\framework\Optimization\aircraft_family_multiobjective     - INFO - Network profit excecution time: 0:06:00.562188
-2022-05-29 16:18:56,990 - c:\Users\aarc8\Documents\github\MDOAirB_base\framework\Optimization\aircraft_family_multiobjective     - INFO - ==== End network profit module ====
+2026-12-22 23:46:14,661 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start network optimization module ====
+2026-12-22 23:46:14,661 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:14,986 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:14,986 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - Network optimization status: Optimal
+2026-12-22 23:46:15,002 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== End network optimization module ====
+2026-12-22 23:46:15,005 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start network optimization module ====
+2026-12-22 23:46:15,006 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,013 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,014 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - Network optimization status: Optimal
+2026-12-22 23:46:15,024 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== End network optimization module ====
+2026-12-22 23:46:15,026 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start network optimization module ====
+2026-12-22 23:46:15,027 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,034 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,035 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - Network optimization status: Optimal
+2026-12-22 23:46:15,045 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== End network optimization module ====
+2026-12-22 23:46:15,048 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start network optimization module ====
+2026-12-22 23:46:15,049 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,055 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,056 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - Network optimization status: Optimal
+2026-12-22 23:46:15,066 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== End network optimization module ====
+2026-12-22 23:46:15,068 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start network optimization module ====
+2026-12-22 23:46:15,068 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,074 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - ==== Start PuLP optimization ====
+2026-12-22 23:46:15,075 - /home/user/wt_phys/framework/Network/network_optimization     - INFO - Network optimization status: Infeasible
