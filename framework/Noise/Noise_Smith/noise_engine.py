@@ -542,7 +542,7 @@ def turbine(altitude,delta_ISA,noise_parameters,vairp,theta,fi,R,mdot,nturb,Ttur
     f2                  = f*2**(1/6)
     # k                   = 1:10000/f0   # REVIEWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
     k  = 1
-    SPLdisc             = SPLtone-10*(k-1)
+    SPLdisc             = np.atleast_1d(SPLtone-10*(k-1))
     #
     ## Colocação dos tons ##
     # ftom = zeros(size(f))

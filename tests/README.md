@@ -16,4 +16,5 @@ Os testes marcados com `xfail` documentam bugs conhecidos, com o código do bug 
 | `test_airspeed.py` | CAS ↔ TAS ↔ Mach, ida e volta, altitude de crossover | — |
 | `test_acceleration_factor.py` | fator de aceleração em CAS e Mach constantes; escolha do fator na subida | B-03, B-37 |
 | `test_network.py` | MILP em instâncias de 3 e 4 aeroportos com solução conhecida; erro explícito quando a rede é inviável | B-01, B-38 |
+| `test_engine.py` | turbofan: TSFC de cruzeiro de 11 motores reais, bocal, balanço do eixo, vazão no fan, ciclo inviável, marcha lenta; CG com dois motores | — |
 | `test_mission.py` | Breguet analítico; subida até a altitude-alvo; cruzeiro aditivo na distância; missão FRA–CDG completa | B-04, B-05, B-24, B-39 |
