@@ -70,3 +70,13 @@ def test_climb_integrator_passes_mach_schedule_above_crossover(monkeypatch):
         vehicle = pickle.load(f)["vehicle"]
     ci.climb_integration(vehicle["aircraft"]["maximum_takeoff_weight"], 0.78, 290, 0, 35000, 1500, vehicle)
     assert "cas" in seen and "mach" in seen
+
+
+def test_climb_angle_is_finite_with_excess_thrust(monkeypatch):
+    """B-46: com T/W muito alto o ângulo de subida não pode virar NaN."""
+    from framework.Database.Aircrafts.baseline_aircraft_parameters import initialize_aircraft_parameters
+
+    vehicle = initialize_aircraft_parameters()
+    monkeypatch.setattr(cta, "aerodynamic_coefficients_ANN", lambda *a, **k: (0.025, None))
+    _, _, gamma = cta.rate_of_climb_calculation(1.3, 1500, 0, 0.43, 32000, vehicle, speed_schedule="cas")
+    assert np.isfinite(gamma) and 0 < gamma <= np.radians(cta.MAX_PATH_ANGLE_DEG) + 1e-12

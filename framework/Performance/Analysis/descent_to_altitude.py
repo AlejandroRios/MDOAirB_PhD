@@ -42,6 +42,18 @@ global GRAVITY
 GRAVITY = 9.80665
 
 
+
+# B-46: com excesso de empuxo (T/W de até 1,3 em motores superdimensionados,
+# ver B-45) o argumento do arco-seno passava de 1 e o ângulo virava NaN,
+# derrubando o dimensionamento. O ângulo de trajetória fica limitado a
+# MAX_PATH_ANGLE_DEG, valor típico de operação.
+MAX_PATH_ANGLE_DEG = 15.0
+
+
+def _path_angle(sin_gamma):
+    limit = np.sin(np.radians(MAX_PATH_ANGLE_DEG))
+    return np.arcsin(np.clip(sin_gamma, -limit, limit))
+
 def rate_of_descent_calculation(thrust_to_weight, h, delta_ISA, mach, mass, vehicle, speed_schedule='cas'):
     """
     Description:
@@ -107,12 +119,12 @@ def rate_of_descent_calculation(thrust_to_weight, h, delta_ISA, mach, mass, vehi
     if speed_schedule == 'cas':
         acceleration_factor, _ = acceleration_factor_calculation(
             h, delta_ISA, mach)
-        climb_path_angle = np.arcsin(
+        climb_path_angle = _path_angle(
             (thrust_to_weight - 1/(L_to_D))/(1 + acceleration_factor))
     else:
         _, acceleration_factor = acceleration_factor_calculation(
             h, delta_ISA, mach)
-        climb_path_angle = np.arcsin(
+        climb_path_angle = _path_angle(
             (thrust_to_weight - 1/(L_to_D))/(1 + acceleration_factor))
     rate_of_climb = knots_to_feet_minute * V_tas * np.sin(climb_path_angle)
     return rate_of_climb, V_tas, climb_path_angle
