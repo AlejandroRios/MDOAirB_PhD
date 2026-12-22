@@ -47,7 +47,7 @@ from framework.Performance.Analysis.second_segment_climb import \
 from framework.Performance.Engine.engine_performance import turbofan
 from framework.Performance.Mission.mission_sizing import mission_sizing
 from framework.Sizing.Geometry.fuel_capacity_zero_fidelity import \
-    zero_fidelity_fuel_capacity
+    zero_fidelity_fuel_capacity, center_tank_fuel_capacity
 from framework.Sizing.Geometry.fuselage_sizing import fuselage_cross_section
 from framework.Sizing.Geometry.sizing_landing_gear import sizing_landing_gear
 from framework.Sizing.Geometry.wetted_area import wetted_area
@@ -504,9 +504,8 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
     #     log.error("Error at sizing_landing_gear", exc_info = True)
         # fuel deficit
 
-        other_elements_fuel = zero_fidelity_fuel_capacity(vehicle)
-        # B-63: a capacidade total (asa + tanque central, fuselagem e
-        # empenagem) fica guardada para que as missões usem o mesmo valor do
+        other_elements_fuel = center_tank_fuel_capacity(vehicle)  # B-64
+        # B-63: a capacidade total (asa + tanque central) fica guardada para que as missões usem o mesmo valor do
         # dimensionamento; antes elas usavam só o tanque da asa.
         aircraft['total_fuel_capacity'] = float(other_elements_fuel + wing['fuel_capacity'])
         delta_fuel = aircraft['total_fuel_capacity'] - 1.005*fuel_mass

@@ -60,3 +60,25 @@ def zero_fidelity_fuel_capacity(vehicle):
 
 # vehicle = initialize_aircraft_parameters()
 # print(zero_fidelity_fuel_capacity(vehicle))
+
+
+def center_tank_fuel_capacity(vehicle):
+    """
+    B-64: capacidade do tanque central [kg], o caixão da asa dentro da
+    fuselagem: largura da fuselagem x 50% da corda na raiz (entre
+    longarinas) x espessura na raiz, com 85% de volume útil.
+    Validação (asa + central contra o real): E175 9,6 t (real 9,3 t),
+    E195 13,8 t (13,0 t), A320 21,6 t (19,6 t).
+    zero_fidelity_fuel_capacity somava ainda um tanque de fuselagem que
+    ocupava o porão de carga (31 t num avião de 34 t) e um tanque na
+    empenagem horizontal, e não é mais usada no dimensionamento.
+    """
+    wing = vehicle['wing']
+    fuselage = vehicle['fuselage']
+    operations = vehicle['operations']
+    spar_box_fraction = 0.5
+    usable_volume_fraction = 0.85
+    root_thickness = wing['thickness_ratio'][0]*wing['root_chord']  # [m]
+    volume = fuselage['width']*spar_box_fraction*wing['root_chord']*root_thickness*usable_volume_fraction  # [m3]
+    return volume*operations['fuel_density']*1000  # [kg]
+
