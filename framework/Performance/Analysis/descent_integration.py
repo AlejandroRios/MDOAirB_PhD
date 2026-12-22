@@ -290,8 +290,10 @@ def climb_integrator(initial_block_distance, initial_block_altitude, initial_blo
 
     stop_criteria = final_block_altitude
 
+    # RK45: o interpolador do LSODA não bate com o estado no fim do passo e o
+    # brentq do evento falhava ('f(a) and f(b) must have different signs')
     sol = solve_ivp(climb, [initial_block_time, Tsim], [initial_block_distance, initial_block_altitude, initial_block_mass],
-            events = stop_condition,method='LSODA',args = (climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria))
+            events = stop_condition,method='RK45',args = (climb_V_cas, mach_climb, delta_ISA, vehicle,stop_criteria))
 
     if sol.t_events[0].size > 0:
         # estado exatamente no cruzamento da altitude-alvo
