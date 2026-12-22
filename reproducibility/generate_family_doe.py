@@ -61,9 +61,11 @@ FAMILIES = {
 }
 COMMON = dict(taper=(0.25, 0.5), twist=(-5, -1), kink=(32, 45))
 
-# Carga alar de projeto (MTOW/S) [kg/m2]. Referências aproximadas:
-# ATR 72 ~ 380, E175 ~ 530, E195 ~ 565, A320 ~ 640, A321 ~ 730.
-WING_LOADING_TURBOFAN = (450, 680)
+# Carga alar de projeto (MTOW/S) [kg/m2] por família. Referências aproximadas:
+# ATR 72 ~ 380, CRJ900 ~ 535, E175 ~ 530, E195 ~ 565, A220-300 ~ 625,
+# A320 ~ 640, A321neo ~ 790. No piloto, uma asa de 192 m2 para 200 pax
+# (carga alar baixa) deslocou a asa até a cauda perder o braço.
+WING_LOADING_TURBOFAN = {"40_to_100": (430, 620), "101_to_160": (480, 700), "161_to_220": (540, 800)}
 WING_LOADING_TURBOPROP = (330, 430)
 TURBOPROP_MAX_RANGE = 1300  # [nm]
 TURBOPROP_MAX_PAX = 80
@@ -76,9 +78,9 @@ MAX_HORIZONTAL_TAIL_RATIO = 0.50
 
 def estimated_mtow(pax, range_nm, turboprop):
     """MTOW aproximado pela fração de carga paga, para converter a carga
-    alar sorteada em área: ~0,25 a 1000 nm e ~0,20 a 3000 nm (E175, E195,
+    alar sorteada em área: ~0,26 a 1000 nm e ~0,22 a 3000 nm (E175, E195,
     A320); turboélices ~0,30."""
-    payload_fraction = 0.30 if turboprop else 0.275 - 0.025*range_nm/1000
+    payload_fraction = 0.30 if turboprop else 0.28 - 0.02*range_nm/1000
     return pax*PASSENGER_MASS/payload_fraction
 
 
@@ -113,7 +115,7 @@ def sample_family(family, n, seed=SEED):
         engine = int(engines[min(int(u[k, 7]*len(engines)), len(engines) - 1)])
         turboprop = engine == TURBOPROP_INDEX
 
-        loading = WING_LOADING_TURBOPROP if turboprop else WING_LOADING_TURBOFAN
+        loading = WING_LOADING_TURBOPROP if turboprop else WING_LOADING_TURBOFAN[family]
         wing_loading = float(scale(u[k, 8], loading))
         area = estimated_mtow(pax, range_nm, turboprop)/wing_loading
 
