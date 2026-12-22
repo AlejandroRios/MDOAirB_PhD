@@ -72,8 +72,11 @@ TURBOPROP_MAX_PAX = 80
 ROWS = (10, 38)  # número plausível de fileiras de assentos
 
 # Plausibilidade das empenagens depois do dimensionamento (área / área da asa).
-MAX_VERTICAL_TAIL_RATIO = 0.35
-MAX_HORIZONTAL_TAIL_RATIO = 0.50
+# Aviões reais: EV de 0,15 a 0,25 S (A320 0,175; CRJ ~0,20), EH de 0,20 a 0,35 S.
+# No piloto, uma aeronave de 144 pax saiu com EV de 44 m2 (0,33 S) por causa
+# de um braço de cauda curto.
+MAX_VERTICAL_TAIL_RATIO = 0.27
+MAX_HORIZONTAL_TAIL_RATIO = 0.40
 
 
 def estimated_mtow(pax, range_nm, turboprop):
