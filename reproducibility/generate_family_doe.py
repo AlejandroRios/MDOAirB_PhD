@@ -3,9 +3,11 @@
 Diferenças em relação ao DOE da tese (tabela 4.4):
   * motor: só os ciclos do deck que fecham (34 de 45) e o turboélice PW120
     (índice 45) na família 40-100; o fan é dimensionado pelo T/W exigido;
-  * área da asa: sai de uma carga alar sorteada numa faixa plausível e de uma
-    estimativa do MTOW pela carga paga e pelo alcance, em vez de ser sorteada
-    à parte do número de passageiros;
+  * área da asa: dimensionada junto com o MTOW e o fan. É a maior entre a da
+    carga alar sorteada (com o MTOW calculado), a que comporta o combustível
+    da missão de projeto e a que atende ao pouso. O MTOW estimado pela carga
+    paga e pelo alcance só dá o ponto de partida. MDOAIRB_WING_SIZING=0 volta
+    à área fixa;
   * enflechamento: no mínimo 10 graus (limite inferior de treino da rede de
     arrasto parasita e induzido);
   * fileiras: número inteiro, compatível com um número plausível de fileiras;
@@ -19,6 +21,7 @@ com semente fixa (reprodutível).
 Etapas, a partir de framework/:
   python ../reproducibility/generate_family_doe.py OUT --samples 200 --workers 6
   python ../reproducibility/generate_family_doe.py OUT --samples 200 --pilot 4
+  python ../reproducibility/generate_family_doe.py OUT --samples 200 --redo-rejected
   python ../reproducibility/generate_family_doe.py OUT --finalize
 
 Cada amostra vai para OUT/samples/<família>/<id>.pkl (retomável). O --finalize
@@ -77,6 +80,12 @@ ROWS = (10, 38)  # número plausível de fileiras de assentos
 # de um braço de cauda curto.
 MAX_VERTICAL_TAIL_RATIO = 0.27
 MAX_HORIZONTAL_TAIL_RATIO = 0.40
+# Dimensionamento da asa: a área acompanha o MTOW calculado e é a maior entre a da
+# carga alar sorteada, a que comporta o combustível e a que atende ao pouso.
+WING_SIZING = os.environ.get("MDOAIRB_WING_SIZING", "1") == "1"
+MAX_WING_ITERATIONS = 6
+WING_AREA_TOLERANCE = 0.015
+FUEL_VOLUME_MARGIN = 1.02
 
 
 def estimated_mtow(pax, range_nm, turboprop):
@@ -151,9 +160,47 @@ def plausibility_issues(vehicle):
     return issues
 
 
-def evaluate(job):
+def required_wing_area(vehicle, wing_loading_target):
+    """Área [m2] que a aeronave dimensionada precisa, e qual critério manda.
+    O volume de combustível cresce com S^1,5 (AR e t/c fixos)."""
+    a = vehicle["aircraft"]
+    area = vehicle["wing"]["area"]
+    candidates = {"carga alar": a["maximum_takeoff_weight"]/wing_loading_target}
+    fuel, capacity = a.get("mission_fuel_mass"), a.get("total_fuel_capacity")
+    if fuel and capacity and capacity > 0:
+        candidates["combustível"] = area*(FUEL_VOLUME_MARGIN*1.005*fuel/capacity)**(2/3)
+    landing_limit = a.get("landing_wing_loading_limit")
+    if landing_limit and a.get("maximum_landing_weight"):
+        candidates["pouso"] = 1.01*a["maximum_landing_weight"]/landing_limit
+    driver = max(candidates, key=candidates.get)
+    return float(candidates[driver]), driver
+
+
+def size_aircraft(sample):
     from framework.Database.Aircrafts.baseline_aircraft_parameters import initialize_aircraft_parameters
-    from framework.Sizing.airplane_sizing_check import airplane_sizing
+    from framework.Sizing.airplane_sizing_check import airplane_sizing, noise_constraint_active
+
+    x = list(sample["x"])
+    history = []
+    for _ in range(MAX_WING_ITERATIONS if WING_SIZING else 1):
+        status, flags, vehicle = airplane_sizing(initialize_aircraft_parameters(), list(x),
+                                                 evaluate_noise=noise_constraint_active())
+        if not WING_SIZING:
+            break
+        area, driver = required_wing_area(vehicle, sample["wing_loading_target"])
+        history.append((round(x[0], 2), driver, round(area, 2), int(status)))
+        if abs(area - x[0])/x[0] < WING_AREA_TOLERANCE:
+            break
+        if len(history) == MAX_WING_ITERATIONS:
+            # não convergiu: o veículo devolvido é o da última área, x continua coerente com ele
+            vehicle["wing_sizing_converged"] = False
+            break
+        x[0] = area
+    vehicle["wing_sizing_history"] = history
+    return status, flags, vehicle, x
+
+
+def evaluate(job):
     from regenerate_family_db import mission_tables
 
     sample, dst = job
@@ -161,10 +208,11 @@ def evaluate(job):
     record = dict(family=sample["family"], id=sample["id"], x=sample["x"])
     try:
         info = network_data(sample["family"])
-        vehicle = initialize_aircraft_parameters()
-        status, flags, vehicle = airplane_sizing(vehicle, list(sample["x"]))
+        status, flags, vehicle, x = size_aircraft(sample)
+        record["x"] = x
+        record["wing_sizing"] = vehicle["wing_sizing_history"]
         issues = plausibility_issues(vehicle) if status == 0 else []
-        out = dict(info, x=sample["x"], sizing_status=status, sizing_flags=flags,
+        out = dict(info, x=x, sample_x=sample["x"], sizing_status=status, sizing_flags=flags,
                    plausibility_issues=issues, vehicle=vehicle)
         approved = status == 0 and not issues
         if approved:
@@ -220,6 +268,12 @@ def finalize(out_dir):
         w.writerows(rows)
 
 
+def saved_as_approved(path):
+    with open(path, "rb") as f:
+        d = pickle.load(f)
+    return d["sizing_status"] == 0 and not d["plausibility_issues"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -228,6 +282,8 @@ def main():
     ap.add_argument("--families", default=",".join(FAMILIES))
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--finalize", action="store_true")
+    ap.add_argument("--redo-rejected", action="store_true",
+                    help="refaz as amostras já salvas que foram reprovadas (cópia da versão antiga em samples_reprovadas_antes)")
     args = ap.parse_args()
 
     if args.finalize:
@@ -244,6 +300,12 @@ def main():
         for s in samples:
             dst = os.path.join(args.out, "samples", family, f"{s['id']}.pkl")
             if not os.path.exists(dst):
+                jobs.append((s, dst))
+            elif args.redo_rejected and not saved_as_approved(dst):
+                backup = os.path.join(args.out, "samples_reprovadas_antes", family, f"{s['id']}.pkl")
+                os.makedirs(os.path.dirname(backup), exist_ok=True)
+                if not os.path.exists(backup):
+                    shutil.copy(dst, backup)
                 jobs.append((s, dst))
     os.makedirs(args.out, exist_ok=True)
     print(f"{len(jobs)} aeronaves a avaliar com {args.workers} processos", flush=True)

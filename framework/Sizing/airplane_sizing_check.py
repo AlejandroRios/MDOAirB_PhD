@@ -508,6 +508,7 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
         # B-63: a capacidade total (asa + tanque central) fica guardada para que as missões usem o mesmo valor do
         # dimensionamento; antes elas usavam só o tanque da asa.
         aircraft['total_fuel_capacity'] = float(other_elements_fuel + wing['fuel_capacity'])
+        aircraft['mission_fuel_mass'] = float(fuel_mass)
         delta_fuel = aircraft['total_fuel_capacity'] - 1.005*fuel_mass
 
     if delta_fuel < 0:
@@ -545,6 +546,7 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
 
     WtoS_landing = (k_L*airport_destination['lda']*aircraft['CL_maximum_landing'])
     WtoS_takeoff= WtoS_landing/(maximum_landing_weight/maximum_takeoff_weight)
+    aircraft['landing_wing_loading_limit'] = float(WtoS_landing)
 
 
 
@@ -695,7 +697,7 @@ def initial_fan_diameter(vehicle, x):
     return float(np.sqrt(thrust/thrust_per_square_meter))
 
 
-def airplane_sizing(vehicle, x=None, scale_engine=True):
+def airplane_sizing(vehicle, x=None, scale_engine=True, evaluate_noise=True):
     """
     Description:
         - Dimensiona a aeronave e, se for turbofan, o fan. O deck define só o ciclo
@@ -705,11 +707,13 @@ def airplane_sizing(vehicle, x=None, scale_engine=True):
         - vehicle - dictionary containing aircraft parameters
         - x - design variables
         - scale_engine - False usa o diâmetro do deck, como na tese
+        - evaluate_noise - False pula o cálculo de ruído (~16% do tempo), que
+          só entra como restrição com MDOAIRB_NOISE_CONSTRAINT=1
     Outputs:
         - status, flags, vehicle - ver size_with_fixed_engine
     """
     if not scale_engine or int(x[9]) > 44:      # > 44: turboélice PW120, tamanho fixo
-        return size_with_fixed_engine(vehicle, x)
+        return size_with_fixed_engine(vehicle, x, evaluate_noise=evaluate_noise)
 
     initial_vehicle = vehicle
     fan_diameter = initial_fan_diameter(vehicle, x)
@@ -730,7 +734,7 @@ def airplane_sizing(vehicle, x=None, scale_engine=True):
         raise RuntimeError('Fan sizing did not converge')
 
     status, flags, vehicle = size_with_fixed_engine(
-        copy.deepcopy(initial_vehicle), x, fan_diameter)
+        copy.deepcopy(initial_vehicle), x, fan_diameter, evaluate_noise=evaluate_noise)
     vehicle['engine']['sizing_iterations'] = iteration
     return status, flags, vehicle
 # =============================================================================
