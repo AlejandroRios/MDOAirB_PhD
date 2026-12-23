@@ -189,8 +189,12 @@ def size_aircraft(sample):
             break
         area, driver = required_wing_area(vehicle, sample["wing_loading_target"])
         history.append((round(x[0], 2), driver, round(area, 2), int(status)))
-        if abs(area - x[0])/x[0] < WING_AREA_TOLERANCE:
-            break
+        change = (area - x[0])/x[0]
+        if abs(change) < WING_AREA_TOLERANCE:
+            if status == 0 or change <= 0:
+                break
+            # reprovada por pouco (combustível ou pouso): força um passo mínimo de crescimento
+            area = x[0]*(1 + WING_AREA_TOLERANCE)
         if len(history) == MAX_WING_ITERATIONS:
             # não convergiu: o veículo devolvido é o da última área, x continua coerente com ele
             vehicle["wing_sizing_converged"] = False
@@ -211,6 +215,7 @@ def evaluate(job):
         status, flags, vehicle, x = size_aircraft(sample)
         record["x"] = x
         record["wing_sizing"] = vehicle["wing_sizing_history"]
+        record["wing_sizing_converged"] = vehicle.get("wing_sizing_converged", True)
         issues = plausibility_issues(vehicle) if status == 0 else []
         out = dict(info, x=x, sample_x=sample["x"], sizing_status=status, sizing_flags=flags,
                    plausibility_issues=issues, vehicle=vehicle)
@@ -260,7 +265,10 @@ def finalize(out_dir):
                              thrust_to_weight=round(a.get("thrust_to_weight", float("nan")), 3),
                              fan_diameter=round(float(v["engine"].get("fan_diameter", float("nan"))), 3),
                              vertical_tail=round(v["vertical_tail"]["area"], 1),
-                             mission_failures=len(d.get("mission_failures", []))))
+                             mission_failures=len(d.get("mission_failures", [])),
+                             wing_sized=bool(v.get("wing_sizing_history")),
+                             wing_sizing_converged=v.get("wing_sizing_converged", True)
+                             if v.get("wing_sizing_history") else ""))
         print(f"{family}: {n} aprovadas de {len(files)}")
     with open(os.path.join(out_dir, "doe_summary.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
