@@ -12,8 +12,8 @@ Diferenças em relação ao DOE da tese (tabela 4.4):
     arrasto parasita e induzido);
   * fileiras: número inteiro, compatível com um número plausível de fileiras;
   * torção: -5 a -1 grau (sem torção positiva na ponta);
-  * plausibilidade depois do dimensionamento: empenagens com área relativa à
-    asa dentro de limites usuais.
+  * plausibilidade depois do dimensionamento: braço da empenagem vertical de
+    pelo menos 30% da fuselagem e asa dentro da faixa da rede (até 200 m2).
 
 Amostragem por hipercubo latino em 10 variáveis contínuas por família,
 com semente fixa (reprodutível).
@@ -75,11 +75,14 @@ TURBOPROP_MAX_PAX = 80
 ROWS = (10, 38)  # número plausível de fileiras de assentos
 
 # Plausibilidade das empenagens depois do dimensionamento (área / área da asa).
-# Aviões reais: EV de 0,15 a 0,25 S (A320 0,175; CRJ ~0,20), EH de 0,20 a 0,35 S.
-# No piloto, uma aeronave de 144 pax saiu com EV de 44 m2 (0,33 S) por causa
-# de um braço de cauda curto.
-MAX_VERTICAL_TAIL_RATIO = 0.27
-MAX_HORIZONTAL_TAIL_RATIO = 0.40
+# Empenagens: não há mais limite de área relativa (antes EV <= 0,27 S, EH <= 0,40 S).
+# Com fuselagem curta e asa grande, a cauda sai grande pelo coeficiente de volume,
+# e isso é físico: o peso e o arrasto dela já penalizam o projeto. O que se reprova
+# é a cauda sem braço: com o CG muito atrás, braço < 30% do comprimento da fuselagem
+# (aviões reais: 40 a 45%), a área diverge e o cálculo quebra.
+MIN_VERTICAL_TAIL_ARM = 0.30
+# Faixa de treino da rede aerodinâmica do Sêcco: 50 a 200 m2.
+MAX_WING_AREA = 200.0
 # Dimensionamento da asa: a área acompanha o MTOW calculado e é a maior entre a da
 # carga alar sorteada, a que comporta o combustível e a que atende ao pouso.
 WING_SIZING = os.environ.get("MDOAIRB_WING_SIZING", "1") == "1"
@@ -149,14 +152,12 @@ def network_data(family):
 
 
 def plausibility_issues(vehicle):
-    wing_area = vehicle["wing"]["area"]
-    issues = []
-    vt_ratio = vehicle["vertical_tail"]["area"]/wing_area
-    ht_ratio = vehicle["horizontal_tail"]["area"]/wing_area
-    if not np.isfinite(vt_ratio) or vt_ratio > MAX_VERTICAL_TAIL_RATIO:
-        issues.append(f"empenagem vertical {vehicle['vertical_tail']['area']:.1f} m2 ({vt_ratio:.2f} S)")
-    if not np.isfinite(ht_ratio) or ht_ratio > MAX_HORIZONTAL_TAIL_RATIO:
-        issues.append(f"empenagem horizontal {vehicle['horizontal_tail']['area']:.1f} m2 ({ht_ratio:.2f} S)")
+    issues = list(vehicle.get("doe_issues", []))
+    a = vehicle["aircraft"]
+    length = vehicle["fuselage"]["length"]
+    arm = vehicle["vertical_tail"].get("aerodynamic_center_xposition", np.nan) - a["after_center_of_gravity_xposition"]
+    if not np.isfinite(arm) or arm < MIN_VERTICAL_TAIL_ARM*length:
+        issues.append(f"braço da EV {arm:.1f} m ({arm/length:.2f} L)")
     return issues
 
 
@@ -182,9 +183,19 @@ def size_aircraft(sample):
 
     x = list(sample["x"])
     history = []
+    vehicle = None
     for _ in range(MAX_WING_ITERATIONS if WING_SIZING else 1):
-        status, flags, vehicle = airplane_sizing(initialize_aircraft_parameters(), list(x),
-                                                 evaluate_noise=noise_constraint_active())
+        try:
+            status, flags, vehicle = airplane_sizing(initialize_aircraft_parameters(), list(x),
+                                                     evaluate_noise=noise_constraint_active())
+        except ValueError as e:
+            # cauda divergente com a asa nova: reprova com a última aeronave que fechou
+            if vehicle is None or "sizing_tail" not in str(e):
+                raise
+            x[0] = history[-1][0]
+            status = 1
+            vehicle.setdefault("doe_issues", []).append(f"cauda diverge com asa de {history[-1][2]:.0f} m2")
+            break
         if not WING_SIZING:
             break
         area, driver = required_wing_area(vehicle, sample["wing_loading_target"])
@@ -195,6 +206,10 @@ def size_aircraft(sample):
                 break
             # reprovada por pouco (combustível ou pouso): força um passo mínimo de crescimento
             area = x[0]*(1 + WING_AREA_TOLERANCE)
+        if area > MAX_WING_AREA:
+            status = 1
+            vehicle.setdefault("doe_issues", []).append(f"asa necessária de {area:.0f} m2, fora da faixa da rede")
+            break
         if len(history) == MAX_WING_ITERATIONS:
             # não convergiu: o veículo devolvido é o da última área, x continua coerente com ele
             vehicle["wing_sizing_converged"] = False
@@ -216,7 +231,7 @@ def evaluate(job):
         record["x"] = x
         record["wing_sizing"] = vehicle["wing_sizing_history"]
         record["wing_sizing_converged"] = vehicle.get("wing_sizing_converged", True)
-        issues = plausibility_issues(vehicle) if status == 0 else []
+        issues = plausibility_issues(vehicle) if status == 0 or vehicle.get("doe_issues") else []
         out = dict(info, x=x, sample_x=sample["x"], sizing_status=status, sizing_flags=flags,
                    plausibility_issues=issues, vehicle=vehicle)
         approved = status == 0 and not issues
