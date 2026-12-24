@@ -158,6 +158,9 @@ def plausibility_issues(vehicle):
     arm = vehicle["vertical_tail"].get("aerodynamic_center_xposition", np.nan) - a["after_center_of_gravity_xposition"]
     if not np.isfinite(arm) or arm < MIN_VERTICAL_TAIL_ARM*length:
         issues.append(f"braço da EV {arm:.1f} m ({arm/length:.2f} L)")
+    area = vehicle["wing"]["area"]
+    if area > MAX_WING_AREA and not any("fora da faixa" in i for i in issues):
+        issues.append(f"asa de {area:.0f} m2, fora da faixa da rede")
     return issues
 
 
