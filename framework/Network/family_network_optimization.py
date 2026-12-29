@@ -56,6 +56,8 @@ from pulp import *
 # FUNCTIONS
 # =============================================================================
 log = get_logger(__file__.split('.')[0])
+# Tempo máximo do MILP da rede [s]; a tese usava 360. MDOAIRB_MILP_TIME_LIMIT muda.
+MILP_TIME_LIMIT = int(os.environ.get("MDOAIRB_MILP_TIME_LIMIT", "360"))
 
 
 def dict_to_list(computation_mode, airports_keys, info_acft):
@@ -306,7 +308,7 @@ def family_network_optimization(computation_mode, airports_keys, acft1, acft2, a
         # prob.solve(GLPK(timeLimit=60*5, msg = 0))
         # prob.solve(COIN_CMD(timeLimit=60*5, msg = 0))
         # prob.solve(COIN_CMD(timeLimit=60*5, msg = 0))
-        prob.solve(PULP_CBC_CMD(timeLimit=60*6, msg = 0))
+        prob.solve(PULP_CBC_CMD(timeLimit=MILP_TIME_LIMIT, msg = 0))
 
         log.info('==== Start PuLP optimization ====')
         print('Problem solution:',value(prob.objective))

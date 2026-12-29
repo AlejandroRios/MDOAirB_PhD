@@ -62,12 +62,17 @@ from jsonschema import validate
 # FUNCTIONS
 # =============================================================================
 log = get_logger(__file__.split('.')[0])
+# Banco de aeronaves por família; MDOAIRB_FAMILY_DB aponta para outro (ex.: regen_doe_v1/Family)
+FAMILY_DB = os.environ.get('MDOAIRB_FAMILY_DB', 'Database/Family')
 
 
 def objective_function0(x, original_vehicle, computation_mode, route_computation_mode, airports, distances, demands):
 
     log.info('==== Start network profit module ====')
     start_time = datetime.now()
+    # B-68: sem valor inicial, uma falha antes do cálculo do CO2 virava UnboundLocalError
+    profit = 0
+    CO2_efficiency = float('inf')
 
     # Do a copy of original vehicle
     vehicle = copy.deepcopy(original_vehicle)
@@ -102,13 +107,13 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
         # with open('Database/Family/161_to_220/all_dictionaries/'+str(x[2])+'.pkl', 'rb') as f:
         #     all_info_acft3 = pickle.load(f)
 
-        with open('Database/Family/40_to_100/all_dictionaries/'+str(int(x[0]))+'.pkl', 'rb') as f:
+        with open(os.path.join(FAMILY_DB, '40_to_100', 'all_dictionaries', str(int(x[0]))+'.pkl'), 'rb') as f:
             all_info_acft1 = pickle.load(f)
 
-        with open('Database/Family/101_to_160/all_dictionaries/'+str(int(x[1]))+'.pkl', 'rb') as f:
+        with open(os.path.join(FAMILY_DB, '101_to_160', 'all_dictionaries', str(int(x[1]))+'.pkl'), 'rb') as f:
             all_info_acft2 = pickle.load(f)
 
-        with open('Database/Family/161_to_220/all_dictionaries/'+str(int(x[2]))+'.pkl', 'rb') as f:
+        with open(os.path.join(FAMILY_DB, '161_to_220', 'all_dictionaries', str(int(x[2]))+'.pkl'), 'rb') as f:
             all_info_acft3 = pickle.load(f)
 
         # print(all_info_acft3['vehicle']['aircraft']['passenger_cap""" acity'])
