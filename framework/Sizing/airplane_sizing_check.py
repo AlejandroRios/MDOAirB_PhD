@@ -28,6 +28,7 @@ from datetime import datetime
 # IMPORTS
 # =============================================================================
 import copy
+import os
 
 import numpy as np
 import pandas as pd
@@ -98,6 +99,10 @@ def chapter14_cumulative_limit(maximum_takeoff_weight):
     approach = 105.0 if M >= 280 else (98.0 if M < 35 else 86.03 + 7.75*np.log10(M))
     flyover = 101.0 if M >= 385 else (89.0 if M < 48.1 else 66.65 + 13.29*np.log10(M))
     return lateral + approach + flyover - 17
+
+
+# B-66: MLW mínimo como fração do MZFW (E175 1,073; E195 1,075; A320 1,056; CRJ200 1,068)
+MLW_TO_MZFW = float(os.environ.get('MDOAIRB_MLW_TO_MZFW', '1.065'))
 
 
 def noise_constraint_active():
@@ -524,9 +529,14 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
 
     # Regulated takeoff and landing checks
     maximum_takeoff_weight = aircraft['maximum_takeoff_weight']
-    maximum_landing_weight = landing_weight
     # B-57: MZFW era 0,98 x MLW, sem relação com o OEW e a carga paga.
     aircraft['maximum_zero_fuel_weight'] = aircraft['operational_empty_weight'] + aircraft['payload_weight']
+    # B-66: o MLW era o peso de pouso da missão de projeto, sem folga, e em rotas
+    # curtas a reserva deixava o pouso acima dele (a missão cortava passageiros).
+    # Aviões reais: MLW/MZFW de 1,056 (A320) a 1,075 (E195).
+    maximum_landing_weight = float(min(maximum_takeoff_weight,
+                                       max(landing_weight, MLW_TO_MZFW*aircraft['maximum_zero_fuel_weight'])))
+    aircraft['maximum_landing_weight'] = maximum_landing_weight
 
     # engine['maximum_thrust'] = (
     #     aircraft['number_of_engines']*engine['maximum_thrust']*lb_to_kg)*GRAVITY  # Test this
