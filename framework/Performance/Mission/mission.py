@@ -93,6 +93,7 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
     performance = vehicle['performance']
 
     tolerance = 100
+    MAX_MASS_ITERATIONS = 30
 
     aircraft = vehicle['aircraft']
     engine = vehicle['engine']
@@ -171,7 +172,9 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
     initial_altitude = airport_departure['elevation']
 
     f = 0
+    mass_iterations = 0
     while f == 0:
+        mass_iterations += 1
         step = 500
         out = 0
 
@@ -420,9 +423,18 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
                  payload) - takeoff_fuel
         delta = max([delta_1, delta_2, delta_3, extra])
 
+        # B-71: o laço só baixava o peso de decolagem. Quando o último passo
+        # passava do ponto (o combustível recalculado cai, por exemplo com outro
+        # nível de voo), extra ficava negativo e o else cortava carga paga sem
+        # nenhum limite ativo. Agora o peso sobe de volta até o limite regulado.
+        headroom = regulated_takeoff_mass - max_takeoff_mass
         if delta > tolerance:
             max_takeoff_mass = max_takeoff_mass-delta
+        elif delta < -1.0 and headroom > 1.0 and mass_iterations < MAX_MASS_ITERATIONS:
+            max_takeoff_mass = max_takeoff_mass + min(-delta, headroom)
         else:
+            if __import__('os').environ.get('MDOAIRB_DEBUG_MISSION'):
+                print('DEBUGMISSION it', mass_iterations, 'TOM', max_takeoff_mass, 'reg', regulated_takeoff_mass, 'deltas', delta_1, delta_2, delta_3, extra, 'MLWreg', max_landing_mass, flush=True)
             # Payload reduction if restricted
             max_takeoff_mass = min(
                 [max_takeoff_mass, MTOW_ZFW, MTOW_LW])

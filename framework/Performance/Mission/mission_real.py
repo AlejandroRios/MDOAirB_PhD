@@ -180,7 +180,9 @@ def mission(vehicle, airport_dep, takeoff_runway, airport_des, landing_runway, r
     initial_altitude = airport_departure['elevation']
 
     f = 0
+    mass_iterations = 0
     while f == 0:
+        mass_iterations += 1
         step = 500
         out = 0
 
@@ -443,8 +445,12 @@ def mission(vehicle, airport_dep, takeoff_runway, airport_des, landing_runway, r
                  payload) - takeoff_fuel
         delta = max([delta_1, delta_2, delta_3, extra])
 
+        # B-71: ver mission.py
+        headroom = regulated_takeoff_mass - max_takeoff_mass
         if delta > tolerance:
             max_takeoff_mass = max_takeoff_mass-delta
+        elif delta < -1.0 and headroom > 1.0 and mass_iterations < 30:
+            max_takeoff_mass = max_takeoff_mass + min(-delta, headroom)
         else:
             # Payload reduction if restricted
             max_takeoff_mass = min(
