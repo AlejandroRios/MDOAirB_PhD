@@ -2,359 +2,128 @@
 MDOAirB
 
 Description:
-    - This module performs the simulation of takeoff profile which outputs are used
-    to evaluate noise
+    - Trajetória de decolagem usada no cálculo de ruído
 
 Reference:
-    - 
-
-TODO's:
-    -
+    - 14 CFR Part 36, B36.7 (Anexo 16, volume I, 3.6.2): procedimento de referência
 
 | Authors: Alejandro Rios
 | Email: aarc.88@gmail.com
 | Creation: January 2021
-| Last modification: July 2021
 | Language  : Python 3.8 or >
 | Aeronautical Institute of Technology - Airbus Brazil
 
 """
-# =============================================================================
-# IMPORTS
-# =============================================================================
 import numpy as np
 
-from framework.Attributes.Atmosphere.atmosphere_ISA_deviation import atmosphere_ISA_deviation
-from framework.Performance.Engine.engine_performance import turbofan
-from framework.Noise.Noise_Smith.takeoff_integration import takeoff_integration
-from joblib import dump, load
-# =============================================================================
-# CLASSES
-# =============================================================================
+from framework.Aerodynamics.aerodynamic_coefficients_ANN import aerodynamic_coefficients_ANN
+from framework.Aerodynamics.drag_coefficient_flap import drag_coefficient_flap
+from framework.Aerodynamics.drag_coefficient_landing_gear import drag_coefficient_landing_gear
+from framework.Noise.Noise_Smith.noise_engine import M_TO_FT, ambient, engine_state
 
-# =============================================================================
-# FUNCTIONS
-# =============================================================================
-global GRAVITY
-GRAVITY = 9.81
-kt_to_ms = 0.514444
+GRAVITY = 9.80665
+KT_TO_MS = 0.514444
+CUTBACK_MIN_ALTITUDE = 300.0    # [m], bimotores
+CUTBACK_GRADIENT = 0.04         # com todos os motores
+GEAR_RETRACTION_TIME = 8.0      # [s] depois de sair do chão
+FLARE_LOAD_FACTOR = 1.10
 
-def thrust_equation_coefficients(V,T):
+
+def drag_coefficient(vehicle, CL, mach, altitude, flap_deflection, gear_down):
+    """CD na configuração de decolagem ou pouso, com a mesma polar das restrições."""
+    aircraft, wing = vehicle['aircraft'], vehicle['wing']
+    CD_wing, _ = aerodynamic_coefficients_ANN(vehicle, altitude*M_TO_FT, mach, CL, 0, 0)
+    CD = float(np.ravel(CD_wing)[0]) \
+        + wing['friction_coefficient']*(aircraft['wetted_area'] - wing['wetted_area'])/wing['area'] \
+        + drag_coefficient_flap(vehicle, flap_deflection)
+    return CD + (sum(drag_coefficient_landing_gear(vehicle)) if gear_down else 0.0)
+
+
+class TakeoffPerformance:
+    """Forças na decolagem, tabeladas uma vez para integrar várias trajetórias."""
+
+    def __init__(self, vehicle):
+        aircraft, wing, noise = vehicle['aircraft'], vehicle['wing'], vehicle['noise']
+        self.n_engines = aircraft['number_of_engines']
+        self.weight = aircraft['maximum_takeoff_weight']*GRAVITY
+        self.area = wing['area']
+        self.flap = wing['flap_deflection_approach']    # a mesma do segundo segmento (B-61)
+        self.mu = noise['runaway_parameters_mu_roll']
+        rho0 = ambient(0)[2]
+        stall = np.sqrt(2*self.weight/(rho0*self.area*aircraft['CL_maximum_takeoff']))
+        self.rotation_speed = noise['takeoff_k1']*stall
+        self.climb_speed = noise['takeoff_k2']*stall + 10*KT_TO_MS     # V2 + 10 kt
+
+        self.altitudes, self.speeds = np.array([0.0, 2500.0]), np.linspace(0, self.climb_speed, 4)
+        self.thrust_table = np.array([[self.n_engines*engine_state(h, v, 1.0, vehicle)['thrust']
+                                       for v in self.speeds] for h in self.altitudes])
+        c = ambient(0)[4]
+        CL = 2*self.weight/(rho0*self.area*self.climb_speed**2)
+        self.CL_table = np.linspace(0.3, 1.15*CL, 5)
+        self.CD_clean, self.CD_gear = (np.array([
+            drag_coefficient(vehicle, x, self.climb_speed/c, 0.0, self.flap, gear) for x in self.CL_table])
+            for gear in (False, True))
+
+    def thrust(self, altitude, speed):
+        at_speed = [np.interp(speed, self.speeds, row) for row in self.thrust_table]
+        return at_speed[0] + (at_speed[1] - at_speed[0])*altitude/self.altitudes[1]
+
+    def drag(self, altitude, speed, lift, gear_down):
+        q = 0.5*ambient(altitude)[2]*speed**2*self.area
+        return q*np.interp(lift/q, self.CL_table, self.CD_gear if gear_down else self.CD_clean)
+
+    def cutback_thrust(self, altitude):
+        """O maior entre 4% de gradiente com todos os motores e voo nivelado com um parado."""
+        drag = self.drag(altitude, self.climb_speed, self.weight, False)
+        return max(drag + CUTBACK_GRADIENT*self.weight, drag*self.n_engines/(self.n_engines - 1))
+
+
+def takeoff_profile(performance, max_distance, cutback_distance=None, dt=0.1):
     """
     Description:
-        - This function calculates the engine coefficientes to evaluate the thrust force as function of speed
+        - Corrida, arredondamento e subida em V2 + 10 kt por massa pontual.
+          B-73: na subida o ângulo saía de arctan(T/W), sem arrasto, e o avião
+          passava pelo microfone a cerca de 1000 m.
     Inputs:
-        - V
-        - T
+        - performance - TakeoffPerformance
+        - max_distance - [m] desde o início da corrida
+        - cutback_distance - onde reduzir a tração [m]; None = tração plena
     Outputs:
-        - T0
-        - T1
-        - T2
+        - dict de vetores a cada 0,5 s: time, distance, altitude, speed, gamma [rad],
+          thrust (total) [N], full_thrust [N], gear_down
     """
-
-    A = T[0]
-    B = (T[1] - T[0])/(V[1]-V[0])
-    C = ((T[2]-T[1])/(V[2]-V[1])-(T[1]-T[0])/(V[1]-V[0]))/(V[2]-V[0])
-    T0 = T[0] - B*V[0] + C*V[0]*V[1]
-    T1 = B - C*(V[0]+V[1])
-    T2 = C
-    return T0, T1, T2
-
-def takeoff_profile(takeoff_parameters,landing_parameters,aircraft_parameters,runaway_parameters,engine_parameters,vehicle):
-    """
-    Description:
-        - Performs the simulation of the takeoff and provides vectors containing the output information
-    Inputs:
-        - takeoff_parameters - takeoff constant parameters
-        - landing_parameters
-        - aircraft_parameters
-        - runaway_parameters
-        - engine_parameters - engine constant parameters
-        - vehicle - dictionary containing aircraft parameters
-    Outputs:
-        - time_vec - vector containing time [s]
-        - velocity_vec - vector containing speed [m/s]
-        - distance_vec - vector containing distances [m]
-        - velocity_horizontal_vec - vector containing horizontal speed [m/s]
-        - altitude_vec - vector containing altitude [m]
-        - velocity_vertical_vec - vector containing horizontal speed [m/s]
-        - trajectory_angle_vec - vector containing the trajectory angle [deg]
-        - fan_rotation_vec - vector containing the fan rotation [rpm]
-        - compressor_rotation_vec - vector containing the compressor rotation speed [rpm]
-    """
-    aircraft = vehicle['aircraft']
-    wing = vehicle['wing']
-    engine = vehicle['engine']
-
-    if engine['type'] == 1:
-        scaler_F = load('Performance/Engine/Turboprop/ANN_skl_force/scaler_force_PW120_in.bin') 
-        nn_unit_F = load('Performance/Engine/Turboprop/ANN_skl_force/nn_force_PW120.joblib')
-
-        scaler_FC = load('Performance/Engine/Turboprop/ANN_skl_ff/scaler_ff_PW120_in.bin') 
-        nn_unit_FC = load('Performance/Engine/Turboprop/ANN_skl_ff/nn_ff_PW120.joblib')
-
-    _, _, _, _, _, rho_ISA, _, a = atmosphere_ISA_deviation(0, 0)
-
-    # Initial calculations:
-    V_rotation = takeoff_parameters['k1'] * np.sqrt((2*takeoff_parameters['takeoff_weight'])/(rho_ISA*wing['area']*aircraft['CL_maximum_takeoff']))
-    V_2 = takeoff_parameters['k2'] * np.sqrt((2*takeoff_parameters['takeoff_weight'])/(rho_ISA*wing['area']*aircraft['CL_maximum_takeoff']))
-    V_35 = V_2 + 10/1.9438
-    V_vector = np.array([0, (V_2+20)/2, V_2+20])
-    mach_vector = V_vector/(a*kt_to_ms)
-
-    # thrust_vector,_ = zip(aircraft['number_of_engines']*turbofan(0, mach_vector[i], 1, vehicle) for i in mach_vector)
-    thrust_vector = []
-    for i in mach_vector:
-        if engine['type'] == 0:
-            thrust,_ , vehicle= turbofan(0, i, 1, vehicle)
+    p = performance
+    m = p.weight/GRAVITY
+    t = x = h = V = gamma = 0.0
+    airborne_since = None
+    rows, step = [], 0
+    while x < max_distance and t < 600:
+        full = p.thrust(h, V)
+        cut = cutback_distance is not None and x >= cutback_distance and h >= CUTBACK_MIN_ALTITUDE
+        thrust = min(full, p.cutback_thrust(h)) if cut else full
+        gear = airborne_since is None or t - airborne_since < GEAR_RETRACTION_TIME
+        if step % 5 == 0:
+            rows.append((t, x, h, V, gamma, thrust, full, gear))
+        if airborne_since is None:
+            q = 0.5*ambient(0)[2]*V**2*p.area
+            CL_ground = p.CL_table[0]
+            drag = q*np.interp(CL_ground, p.CL_table, p.CD_gear)
+            acceleration = (thrust - drag - p.mu*(p.weight - q*CL_ground))/m
+            if acceleration <= 0:
+                raise ValueError('tração insuficiente para decolar')
+            if V >= p.rotation_speed:
+                airborne_since = t
         else:
-            thrust = float(nn_unit_F.predict(scaler_F.transform([(0, i, 1)]))[0])
-            fuel_flow = float(nn_unit_FC.predict(scaler_FC.transform([(0, i, 1)]))[0])
-
-        
-
-        thrust = aircraft['number_of_engines']*thrust
-        thrust_vector.append(thrust)
-    
-    T0,T1,T2 = thrust_equation_coefficients(V_vector,thrust_vector)
-
-    engine['T0'] = T0
-    engine['T1'] = T1
-    engine['T2'] = T2
-
-    # Calculating the All Engines Operative takeoff
-
-    time_vector = []
-    altitude_vector = []
-
-    # Runaway run
-
-    # ----- Run until VR -----
-    initial_block_altitude = 0 
-    initial_block_distance = 0
-    initial_block_trajectory_angle = 0
-    initial_block_time = 0
-    initial_block_velocity = 0
-    initial_block_horizontal_velocity = 0
-    initial_block_vertical_velocity = 0
-    initial_fan_rotation = engine['fan_rotation']
-    initial_compressor_rotation = engine['compressor_rotation']
-
-    stop_criteria = V_rotation
-    i2 = 1
-    error = 1e-6
-
-
-    phase = 'ground'
-    (final_block_altitude,
-    final_block_distance,
-    final_block_trajectory_angle,
-    final_block_time,
-    final_block_velocity,
-    final_block_horizontal_velocity,
-    final_block_vertical_velocity,
-    final_fan_rotation,
-    final_compressor_rotation,
-    time_vec1,
-    velocity_vec1,
-    distance_vec1,
-    velocity_horizontal_vec1,
-    altitude_vec1,
-    velocity_vertical_vec1,
-    trajectory_angle_vec1,
-    fan_rotation_vec1,
-    compressor_rotation_vec1) = takeoff_integration(
-        initial_block_altitude,
-        initial_block_distance,
-        initial_block_trajectory_angle,
-        initial_block_time,
-        initial_block_velocity,
-        initial_block_horizontal_velocity,
-        initial_block_vertical_velocity,
-        initial_fan_rotation,
-        initial_compressor_rotation,
-        aircraft_parameters,
-        takeoff_parameters,
-        runaway_parameters,
-        landing_parameters,
-        vehicle,
-        rho_ISA,
-        stop_criteria,
-        phase
-        )
-
-    # ----- Run until V35 -----
-    initial_block_altitude = 0 
-    initial_block_distance = final_block_distance
-    initial_block_trajectory_angle = 0
-    initial_block_time = final_block_time
-    initial_block_velocity = final_block_velocity
-    initial_block_horizontal_velocity = 0
-    initial_block_vertical_velocity = 0
-    initial_fan_rotation = engine['fan_rotation']
-    initial_compressor_rotation = engine['compressor_rotation']
-    
-    stop_criteria = V_35
-
-    phase = 'ground'
-
-    (final_block_altitude,
-    final_block_distance,
-    final_block_trajectory_angle,
-    final_block_time,
-    final_block_velocity,
-    final_block_horizontal_velocity,
-    final_block_vertical_velocity,
-    final_fan_rotation,
-    final_compressor_rotation,
-    time_vec2,
-    velocity_vec2,
-    distance_vec2,
-    velocity_horizontal_vec2,
-    altitude_vec2,
-    velocity_vertical_vec2,
-    trajectory_angle_vec2,
-    fan_rotation_vec2,
-    compressor_rotation_vec2) = takeoff_integration(
-        initial_block_altitude,
-        initial_block_distance,
-        initial_block_trajectory_angle,
-        initial_block_time,
-        initial_block_velocity,
-        initial_block_horizontal_velocity,
-        initial_block_vertical_velocity,
-        initial_fan_rotation,
-        initial_compressor_rotation,
-        aircraft_parameters,
-        takeoff_parameters,
-        runaway_parameters,
-        landing_parameters,
-        vehicle,
-        rho_ISA,
-        stop_criteria,
-        phase
-        )
-
-    # ----- Flare to 35 ft -----
-    initial_block_altitude = 0 
-    initial_block_distance = final_block_distance
-    initial_block_trajectory_angle = 0
-    initial_block_time = final_block_time
-    initial_block_velocity = final_block_velocity
-    initial_block_horizontal_velocity = 0
-    initial_block_vertical_velocity = 0
-    initial_fan_rotation = engine['fan_rotation']
-    initial_compressor_rotation = engine['compressor_rotation']
-
-    stop_criteria = 35
-
-    phase = 'flare'
-
-    (final_block_altitude,
-    final_block_distance,
-    final_block_trajectory_angle,
-    final_block_time,
-    final_block_velocity,
-    final_block_horizontal_velocity,
-    final_block_vertical_velocity,
-    final_fan_rotation,
-    final_compressor_rotation,
-    time_vec3,
-    velocity_vec3,
-    distance_vec3,
-    velocity_horizontal_vec3,
-    altitude_vec3,
-    velocity_vertical_vec3,
-    trajectory_angle_vec3,
-    fan_rotation_vec3,
-    compressor_rotation_vec3) = takeoff_integration(
-        initial_block_altitude,
-        initial_block_distance,
-        initial_block_trajectory_angle,
-        initial_block_time,
-        initial_block_velocity,
-        initial_block_horizontal_velocity,
-        initial_block_vertical_velocity,
-        initial_fan_rotation,
-        initial_compressor_rotation,
-        aircraft_parameters,
-        takeoff_parameters,
-        runaway_parameters,
-        landing_parameters,
-        vehicle,
-        rho_ISA,
-        stop_criteria,
-        phase
-        )
-
-    # ----- Flare to 2000 ft -----
-
-    initial_block_altitude = final_block_altitude 
-    initial_block_distance = final_block_distance
-    initial_block_trajectory_angle = final_block_trajectory_angle
-    initial_block_time = final_block_time
-    initial_block_velocity = final_block_velocity
-    initial_block_horizontal_velocity = final_block_horizontal_velocity
-    initial_block_vertical_velocity = final_block_vertical_velocity
-    initial_fan_rotation =final_fan_rotation
-    initial_compressor_rotation = final_compressor_rotation
-
-    stop_criteria = 2000
-
-    phase = 'climb'
-
-    (final_block_altitude,
-    final_block_distance,
-    final_block_trajectory_angle,
-    final_block_time,
-    final_block_velocity,
-    final_block_horizontal_velocity,
-    final_block_vertical_velocity,
-    final_fan_rotation,
-    final_compressor_rotation,
-    time_vec4,
-    velocity_vec4,
-    distance_vec4,
-    velocity_horizontal_vec4,
-    altitude_vec4,
-    velocity_vertical_vec4,
-    trajectory_angle_vec4,
-    fan_rotation_vec4,
-    compressor_rotation_vec4) = takeoff_integration(
-        initial_block_altitude,
-        initial_block_distance,
-        initial_block_trajectory_angle,
-        initial_block_time,
-        initial_block_velocity,
-        initial_block_horizontal_velocity,
-        initial_block_vertical_velocity,
-        initial_fan_rotation,
-        initial_compressor_rotation,
-        aircraft_parameters,
-        takeoff_parameters,
-        runaway_parameters,
-        landing_parameters,
-        vehicle,
-        rho_ISA,
-        stop_criteria,
-        phase
-        )
-
-    time_vec = np.concatenate((time_vec1,time_vec2,time_vec3,time_vec4),axis=0)
-    velocity_vec = np.concatenate((velocity_vec1,velocity_vec2,velocity_vec3,velocity_vec4),axis=0)
-    distance_vec = np.concatenate((distance_vec1,distance_vec2,distance_vec3,distance_vec4),axis=0)
-    velocity_horizontal_vec = np.concatenate((velocity_horizontal_vec1,velocity_horizontal_vec2,velocity_horizontal_vec3,velocity_horizontal_vec4),axis=0)
-    altitude_vec = np.concatenate((altitude_vec1,altitude_vec2,altitude_vec3,altitude_vec4),axis=0)
-    velocity_vertical_vec = np.concatenate((velocity_vertical_vec1,velocity_vertical_vec2,velocity_vertical_vec3,velocity_vertical_vec4),axis=0)
-    trajectory_angle_vec = np.concatenate((trajectory_angle_vec1,trajectory_angle_vec2,trajectory_angle_vec3,trajectory_angle_vec4),axis=0)
-    fan_rotation_vec = np.concatenate((fan_rotation_vec1,fan_rotation_vec2,fan_rotation_vec3,fan_rotation_vec4),axis=0)
-    compressor_rotation_vec = np.concatenate((compressor_rotation_vec1,compressor_rotation_vec2,compressor_rotation_vec3,compressor_rotation_vec4),axis=0)
-
-    return time_vec,velocity_vec,distance_vec,velocity_horizontal_vec,altitude_vec,velocity_vertical_vec,trajectory_angle_vec,fan_rotation_vec,compressor_rotation_vec
-# =============================================================================
-# MAIN
-# =============================================================================
-
-# =============================================================================
-# TEST
-# =============================================================================
+            excess = (thrust - p.drag(h, V, p.weight*np.cos(gamma), gear))/p.weight
+            # enquanto acelera até V2 + 10 kt, metade do excesso vai para a subida
+            target = np.arcsin(np.clip(excess*(1.0 if V >= p.climb_speed else 0.5), -0.5, 0.5))
+            rate = GRAVITY*(FLARE_LOAD_FACTOR - 1)/V
+            gamma += np.clip(target - gamma, -rate*dt, rate*dt)
+            acceleration = 0.0 if V >= p.climb_speed else max(GRAVITY*(excess - np.sin(gamma)), 0.0)
+        x += V*np.cos(gamma)*dt
+        h += V*np.sin(gamma)*dt
+        V = V + acceleration*dt
+        t += dt
+        step += 1
+    names = ('time', 'distance', 'altitude', 'speed', 'gamma', 'thrust', 'full_thrust', 'gear_down')
+    return dict(zip(names, np.array(rows, dtype=float).T))

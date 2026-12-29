@@ -91,23 +91,49 @@ ft_to_m = 0.3048
 lbf_to_N = 4.448
 
 
-def chapter14_cumulative_limit(maximum_takeoff_weight):
-    """Limite cumulativo do Anexo 16, Capítulo 14, para bimotores [EPNdB]:
-    soma dos limites do Capítulo 3 (lateral, aproximação e sobrevoo) menos 17."""
+# Margem cumulativa sobre os limites do Capítulo 3 [EPNdB]
+NOISE_CHAPTER_MARGIN = {4: 10.0, 14: 17.0}
+# Viés médio do modelo de ruído [EPNdB] em sobrevoo, lateral e aproximação, medido
+# em E170, E175, E190, E195 e A320 com motores e pesos reais contra os níveis
+# certificados pela EASA (reproducibility/ruido/VALIDACAO_RUIDO.md). É descontado só
+# na comparação com o limite; o desvio-padrão que sobra é de 4,3 na soma.
+NOISE_MODEL_BIAS = (0.7, 2.7, 4.7)
+
+
+def cumulative_noise_limit(maximum_takeoff_weight, chapter):
+    """Limite cumulativo do Anexo 16 para bimotores [EPNdB]: soma dos limites do
+    Capítulo 3 (lateral, aproximação e sobrevoo) menos a margem do capítulo.
+    B-72: o lateral usava 88,6 abaixo de 35 t e 94 acima de 400 t; são 94 e 103."""
     M = maximum_takeoff_weight/1000  # [t]
-    lateral = 94.0 if M >= 400 else (88.6 if M < 35 else 80.87 + 8.51*np.log10(M))
+    lateral = 103.0 if M >= 400 else (94.0 if M < 35 else 80.87 + 8.51*np.log10(M))
     approach = 105.0 if M >= 280 else (98.0 if M < 35 else 86.03 + 7.75*np.log10(M))
     flyover = 101.0 if M >= 385 else (89.0 if M < 48.1 else 66.65 + 13.29*np.log10(M))
-    return lateral + approach + flyover - 17
+    return lateral + approach + flyover - NOISE_CHAPTER_MARGIN[chapter]
+
+
+def chapter14_cumulative_limit(maximum_takeoff_weight):
+    return cumulative_noise_limit(maximum_takeoff_weight, 14)
 
 
 # B-66: MLW mínimo como fração do MZFW (E175 1,073; E195 1,075; A320 1,056; CRJ200 1,068)
 MLW_TO_MZFW = float(os.environ.get('MDOAIRB_MLW_TO_MZFW', '1.065'))
 
 
+def noise_chapter():
+    """Capítulo exigido por MDOAIRB_NOISE_CONSTRAINT: 0 (sem restrição), 4 ou 14 (1 = 14)."""
+    return {'0': None, '4': 4, '14': 14, '1': 14}[os.environ.get('MDOAIRB_NOISE_CONSTRAINT', '0')]
+
+
 def noise_constraint_active():
-    import os
-    return os.environ.get('MDOAIRB_NOISE_CONSTRAINT', '0') == '1'
+    return noise_chapter() is not None
+
+
+def noise_flag(cumulative_noise, maximum_takeoff_weight, engine_type=0):
+    """1 se o nível cumulativo passa do limite. Turboélice não é avaliado."""
+    chapter = noise_chapter()
+    if chapter is None or engine_type != 0:
+        return 0
+    return int(not cumulative_noise <= cumulative_noise_limit(maximum_takeoff_weight, chapter))
 
 
 def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=True):
@@ -656,22 +682,12 @@ def size_with_fixed_engine(vehicle, x=None, fan_diameter=None, evaluate_noise=Tr
 # except:
 #         log.error("Error at noise_calculation", exc_info = True)
 
-    total_noise = takeoff_noise + sideline_noise + landing_noise
-
-    # B-53: o limite fixo de 280 EPNdB não seguia o Anexo 16 citado na tese.
-    # Agora é o limite cumulativo do Capítulo 14 (Capítulo 3 menos 17 EPNdB),
-    # função do MTOW. Como o modelo de ruído ainda não reproduz aeronaves
-    # reais, a restrição só é aplicada com MDOAIRB_NOISE_CONSTRAINT=1.
-    noise_limit = chapter14_cumulative_limit(aircraft['maximum_takeoff_weight'])
-    aircraft['noise_cumulative'] = float(total_noise)
-    aircraft['noise_cumulative_limit'] = float(noise_limit)
-    if not noise_constraint_active():
-        flag_noise = 0
-    elif not np.isfinite(total_noise) or total_noise > noise_limit:
-        flag_noise = 1
-    else:
-        flag_noise = 0
-
+    # O nível comparado com o limite desconta o viés conhecido do modelo.
+    aircraft['noise_levels'] = [float(takeoff_noise), float(sideline_noise), float(landing_noise)]
+    aircraft['noise_cumulative'] = float(sum(aircraft['noise_levels']) - sum(NOISE_MODEL_BIAS))
+    aircraft['noise_cumulative_limit'] = float(cumulative_noise_limit(
+        aircraft['maximum_takeoff_weight'], noise_chapter() or 14))
+    flag_noise = noise_flag(aircraft['noise_cumulative'], aircraft['maximum_takeoff_weight'], engine['type'])
 
     flags = [flag_landing, flag_takeoff, flag_climb_second_segment, flag_missed_approach, flag_cruise, flag_fuel, flag_noise]
 
@@ -718,7 +734,7 @@ def airplane_sizing(vehicle, x=None, scale_engine=True, evaluate_noise=True):
         - x - design variables
         - scale_engine - False usa o diâmetro do deck, como na tese
         - evaluate_noise - False pula o cálculo de ruído (~16% do tempo), que
-          só entra como restrição com MDOAIRB_NOISE_CONSTRAINT=1
+          só entra como restrição com MDOAIRB_NOISE_CONSTRAINT=4 ou 14
     Outputs:
         - status, flags, vehicle - ver size_with_fixed_engine
     """
