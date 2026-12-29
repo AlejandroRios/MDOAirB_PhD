@@ -181,6 +181,8 @@ def mission(vehicle, airport_dep, takeoff_runway, airport_des, landing_runway, r
 
     f = 0
     mass_iterations = 0
+    previous_delta = 0.0
+    damping = 1.0
     while f == 0:
         mass_iterations += 1
         step = 500
@@ -447,10 +449,14 @@ def mission(vehicle, airport_dep, takeoff_runway, airport_des, landing_runway, r
 
         # B-71: ver mission.py
         headroom = regulated_takeoff_mass - max_takeoff_mass
+        # oscilação entre dois pesos: passo amortecido pela metade a cada troca de sinal
+        if mass_iterations > 1 and np.sign(delta) != np.sign(previous_delta):
+            damping = 0.5*damping
+        previous_delta = delta
         if delta > tolerance:
-            max_takeoff_mass = max_takeoff_mass-delta
+            max_takeoff_mass = max_takeoff_mass-damping*delta
         elif delta < -1.0 and headroom > 1.0 and mass_iterations < 30:
-            max_takeoff_mass = max_takeoff_mass + min(-delta, headroom)
+            max_takeoff_mass = max_takeoff_mass + min(-damping*delta, headroom)
         else:
             # Payload reduction if restricted
             max_takeoff_mass = min(

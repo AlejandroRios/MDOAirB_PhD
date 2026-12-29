@@ -173,6 +173,8 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
 
     f = 0
     mass_iterations = 0
+    previous_delta = 0.0
+    damping = 1.0
     while f == 0:
         mass_iterations += 1
         step = 500
@@ -428,10 +430,14 @@ def mission(vehicle, airport_departure, takeoff_runway, airport_destination, lan
         # nível de voo), extra ficava negativo e o else cortava carga paga sem
         # nenhum limite ativo. Agora o peso sobe de volta até o limite regulado.
         headroom = regulated_takeoff_mass - max_takeoff_mass
+        # oscilação entre dois pesos: passo amortecido pela metade a cada troca de sinal
+        if mass_iterations > 1 and np.sign(delta) != np.sign(previous_delta):
+            damping = 0.5*damping
+        previous_delta = delta
         if delta > tolerance:
-            max_takeoff_mass = max_takeoff_mass-delta
+            max_takeoff_mass = max_takeoff_mass-damping*delta
         elif delta < -1.0 and headroom > 1.0 and mass_iterations < MAX_MASS_ITERATIONS:
-            max_takeoff_mass = max_takeoff_mass + min(-delta, headroom)
+            max_takeoff_mass = max_takeoff_mass + min(-damping*delta, headroom)
         else:
             if __import__('os').environ.get('MDOAIRB_DEBUG_MISSION'):
                 print('DEBUGMISSION it', mass_iterations, 'TOM', max_takeoff_mass, 'reg', regulated_takeoff_mass, 'deltas', delta_1, delta_2, delta_3, extra, 'MLWreg', max_landing_mass, flush=True)
