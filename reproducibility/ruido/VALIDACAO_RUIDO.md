@@ -93,7 +93,9 @@ A soma sem viés vai de 268,0 a 296,6. O Capítulo 14 eliminaria todos os motore
 
 ## Custo e banco de aeronaves
 
-O cálculo caiu de cerca de 88 s para cerca de 5 s por aeronave. O banco novo é gerado sem ruído, mas guarda a aeronave completa. Se a restrição for ligada, o ruído pode ser calculado depois sobre o banco pronto, sem gerar tudo de novo.
+O cálculo caiu de cerca de 88 s para cerca de 5 s por aeronave. O banco novo é gerado sem ruído, mas guarda a aeronave completa. O ruído é calculado depois, sobre o banco pronto, sem gerar tudo de novo.
+
+**Decisão de 29/12/2026:** na próxima otimização o ruído só informa e não reprova nenhuma aeronave. Depois do `--finalize`, `python ../reproducibility/ruido/ruido_banco.py OUT` grava `OUT/ruido.csv` com os níveis e as margens de cada aeronave, no mesmo índice usado pela otimização.
 
 ## Reproduzir
 
