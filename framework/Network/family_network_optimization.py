@@ -58,6 +58,7 @@ from pulp import *
 log = get_logger(__file__.split('.')[0])
 # Tempo máximo do MILP da rede [s]; a tese usava 360. MDOAIRB_MILP_TIME_LIMIT muda.
 MILP_TIME_LIMIT = int(os.environ.get("MDOAIRB_MILP_TIME_LIMIT", "360"))
+REQUIRE_ALL_ROUTES = os.environ.get("MDOAIRB_REQUIRE_ALL_ROUTES", "1") == "1"
 
 
 def dict_to_list(computation_mode, airports_keys, info_acft):
@@ -292,6 +293,14 @@ def family_network_optimization(computation_mode, airports_keys, acft1, acft2, a
         # ficava inviável com demanda assimétrica.
         # Um arco fora do alcance das três aeronaves (DOC "infinito") não pode ser
         # servido: a demanda dele fica de fora, em vez de ser desviada.
+        # B-70: por padrão a família tem de atender todas as rotas com demanda;
+        # antes, rota fora do alcance saía sem custo, e o modelo premiava
+        # aeronaves de alcance curto. MDOAIRB_REQUIRE_ALL_ROUTES=0 volta ao da tese.
+        unserved = [i for i in arcs if demand_list[i] > 0 and
+                    min(docs_list1[i], docs_list2[i], docs_list3[i]) >= 1e9]
+        if unserved and REQUIRE_ALL_ROUTES:
+            raise NetworkOptimizationError(
+                'família não atende {} rota(s) com demanda'.format(len(unserved)))
         for i in arcs:
             servable = min(docs_list1[i], docs_list2[i], docs_list3[i]) < 1e9
             prob += flow[i] == (demand_list[i] if servable else 0)
