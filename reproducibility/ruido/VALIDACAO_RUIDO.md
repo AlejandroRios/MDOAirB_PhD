@@ -84,7 +84,8 @@ A soma sem viés vai de 268,0 a 296,6. O Capítulo 14 eliminaria todos os motore
   - 38 pás e 80 palhetas no fan: com 26 e 60, +10,6;
   - carga do fan de 0,25: com 0,30, continua +8,2;
   - reflexão no solo de 3 dB.
-- Dados de motor: empuxo, razão de diluição, razão de pressão e diâmetro do CF34-8E, empuxo e razão de pressão do CF34-10E, e empuxo e diluição do CFM56-5B4 foram conferidos nas páginas abaixo. A GE publica 57 pol como diâmetro máximo do CF34-10E, e a validação usa 53 pol. A diluição do CF34-10E e o diâmetro do CFM56-5B4 são nominais, sem fonte conferida. Para a razão de pressão do CFM56-5B4 foi usado 27,1, também sem fonte conferida; a Wikipedia dá 32,6, e com esse valor o A320 fica em 95,5 na lateral em vez de 95,6, sem outra mudança.
+- Dados de motor conferidos nas páginas abaixo: diluição, razão de pressão e diâmetro do CF34-8E; razão de pressão do CF34-10E; empuxo e diluição do CFM56-5B4.
+- Dados de motor nominais, sem fonte conferida: empuxo de 63,4 kN do CF34-8E5 (a GE dá 64,5 kN como máximo do CF34-8E); empuxo de 81,4 kN e diluição do CF34-10E5 (a GE dá 89 kN como máximo do CF34-10E); diâmetro de 53 pol do CF34-10E5 (a GE dá 57 pol como máximo); diâmetro e razão de pressão de 27,1 do CFM56-5B4. A Wikipedia dá 32,6 para essa razão de pressão, e com esse valor só a lateral do A320 muda, em 0,1 EPNdB.
 - A razão de pressão do fan não é pública. Foi escolhida para dar 0,75 entre as velocidades dos jatos.
 - O jato concorda com o exemplo resolvido da NASA (TM X-71618) a 90 graus, com 0,7 dB de diferença. A 150 graus fica 3,1 dB abaixo, porque o código usa a forma revista do método.
 - O Capítulo 14 também exige 1 dB de margem em cada ponto. O código verifica só a soma.
