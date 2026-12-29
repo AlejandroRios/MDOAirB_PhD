@@ -29,6 +29,7 @@ import csv
 import getopt
 import json
 import os
+from framework.Economics.network_metrics import align_to_arcs
 import pickle
 import sys
 from datetime import datetime
@@ -217,8 +218,9 @@ def objective_function0(x, original_vehicle, computation_mode, route_computation
                 kpi_df3['DOC_nd'] = DOC_nd_df['DOC_nd'].values
                 kpi_df3['SAR'] = SAR_df['SAR'].values
 
-                kpi_df3 = kpi_df3.drop(kpi_df3[kpi_df3.distances01 == 0].index)
-                kpi_df3 = kpi_df3.reset_index(drop=True)
+                kpi_df3 = align_to_arcs(kpi_df3, list(airports.keys()), computation_mode)  # B-69
+                if not np.allclose(kpi_df2['distances'].to_numpy(), kpi_df3['distances01'].to_numpy()):
+                    raise ValueError('B-69: tabelas por arco desalinhadas')
 
                 kpi_df2 = pd.concat([kpi_df2, kpi_df3], axis=1)
 
